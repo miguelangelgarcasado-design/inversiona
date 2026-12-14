@@ -1,4 +1,4 @@
-// Fase 70: lectura documental SEC bajo demanda (compatible con cronologia F63).
+// Fase 71: lectura documental SEC bajo demanda (compatible con cronologia F63).
 // La clasificacion prudente de ofertas y ventas se realiza en index.html.
 // No confirma ejecuciones, no guarda datos ni cambia cartera o reglas del radar.
 const responder=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
@@ -306,6 +306,48 @@ function detectar69(texto,previo){
  return previo;
 }
 
+// Cada operación se analiza sin combinar bases de distintos documentos.
+function dilucion71(texto, ficha){
+ const t=texto.replace(/\s+/g,' ');
+ const eventos=[];
+ const salida={version:71,eventos};
+ if(['tasas','reventa','preliminar','programa','folleto','definitivo','precio'].includes(ficha.estado)||/oferta mixta/i.test(ficha.detalle||''))return salida;
+ const cantidad='([1-9]\\d{0,2}(?:,\\d{3})+|[1-9]\\d{0,14})';
+ const fecha='((?:January|February|March|April|May|June|July|August|September|October|November|December) \\d{1,2}, \\d{4})';
+ const clase='((?:class [a-z] )?(?:common stock|ordinary shares))';
+ const emisor='(?:we|the company|the registrant)';
+ const venta=new RegExp('\\bOn '+fecha+'(?: \\(the ["“]closing date["”]\\))?,? '+emisor+' (?:issued and sold|issued|(?:completed|closed|consummated) (?:an? |the |our |its )?(?:registered |direct |underwritten |public |follow-on ){0,4}offering of) (?:an aggregate of )?'+cantidad+' (?:newly issued |new )?shares of (?:our |its )?'+clase+'\\b','gi');
+ const base=new RegExp('^Immediately (?:prior to|before) (?:the |this |such )(offering|issuance|transaction|sale|closing)(?: of (?:this|the) offering)?,? (?:there were |we had |the company had )?'+cantidad+' shares of (?:our |its )?'+clase+' (?:were |was )?(?:issued and )?outstanding[.]','i');
+ const precio=/^ (?:at (?:a |an |the )?(?:public offering |purchase |offering |issue )?(?:price of )?|for )\$\s*(\d+(?:\.\d+)?) per share\b/i;
+ const vistos=new Set();
+ for(const m of t.matchAll(venta)){
+   const dia=new Date(m[1]+' UTC');
+   if(!Number.isFinite(+dia)||dia.toLocaleDateString('en-US',{timeZone:'UTC',month:'long',day:'numeric',year:'numeric'}).toLowerCase()!==m[1].toLowerCase())continue;
+   const antes=t.slice(Math.max(0,m.index-240),m.index).split(/[.!?;] /).pop();
+   const fin=m.index+m[0].length;
+   const resto=t.slice(fin,fin+500);
+   const frase=resto.split(/\.(?: |$)|[!?;]/)[0];
+   if(/\b(?:if|assuming|hypothetical|unless|would|could|may|expected|proposed|subject to|not|conditional|pro forma|illustrative|treasury|selling stockholders|upon exercise|pre-funded|warrants?|in lieu|up to)\b/i.test(antes+' '+frase))continue;
+   if(!/^(?:[.,;]|$| (?:at|for|in|to|pursuant|under|as|and)\b)/i.test(resto))continue;
+   const n=Number(m[2].replace(/,/g,''));
+   if(!Number.isSafeInteger(n))continue;
+   const pr=precio.exec(resto);
+   const precioUSD=pr&&Number(pr[1])>0&&Number.isFinite(+pr[1])?+pr[1]:null;
+   const cola=resto.slice(pr?pr[0].length:0);
+   const b=cola.startsWith('. ')?base.exec(cola.slice(2)):null;
+   const a=b&&b[3].toLowerCase()===m[3].toLowerCase()?Number(b[2].replace(/,/g,'')):null;
+   const anteriores=a&&Number.isSafeInteger(a+n)?a:null;
+   const clave=[m[1],n,m[3].toLowerCase(),precioUSD,anteriores].join('|');
+   if(vistos.has(clave))continue;
+   vistos.add(clave);
+   eventos.push({fecha:dia.toISOString().slice(0,10),clase:m[3],nuevas:n,precioUSD,anteriores,
+     porcentaje:anteriores?100*n/(anteriores+n):null,
+     extracto:t.slice(m.index,fin+(pr?.[0].length||0)+(b?2+b[0].length:Math.min(cola.length,95)))});
+   if(eventos.length===5)break;
+ }
+ return salida;
+}
+
 export async function onRequestGet({request,env}){
  const q=new URL(request.url).searchParams;
  const sym=(q.get('symbol')||'').trim().toUpperCase(),raw=q.get('url')||'';
@@ -327,6 +369,7 @@ export async function onRequestGet({request,env}){
    const texto=normalizar(doc.texto);const hallazgos=[];
    for(const [tema,exp] of TEMAS){let match,cnt=0;while((match=exp.exec(texto))&&cnt<3&&hallazgos.length<15){const start=Math.max(0,match.index-140),end=Math.min(texto.length,match.index+match[0].length+230);hallazgos.push({tema,extracto:(start?'…':'')+texto.slice(start,end)+(end<texto.length?'…':'')});cnt++;}}
    const financiacion68=detectarF68(texto);
-   return responder({financiacion68,financiacion69:detectar69(texto,financiacion68),symbol:sym,url:u.href,formato:/\.txt$/i.test(m[3])?'TXT':'HTML',consultado:new Date().toISOString(),bytesAnalizados:doc.bytesAnalizados,truncado:false,hallazgos,pistasF53:pistasFinanciacionF53(texto),ofertasF63:ofertasF63(texto),indiciosF64:indiciosOperacionF64(texto),cierresDeclarados:cierresDeclaradosSEC(texto),clasificacionF65:clasificarContextosF65(texto),alcanceOfertasF63:'Búsqueda independiente de frases literales en el texto normalizado del documento leído; máximo 6 cantidades únicas. Un patrón puede omitir ofertas o encontrar cantidades de contexto. Contrastar original SEC.',cifrasF57:cifrasF57(texto),revisionF58:avisosRepeticionF58(cifrasF57(texto)),revisionF59:revisionDocumentoF59(texto),advertencia:'Búsqueda literal de términos en un único documento SEC, sin interpretación financiera ni revisión de anexos. Un resultado positivo no confirma acciones emitidas; uno negativo no descarta dilución. Abrir y contrastar el original.'});
+   const financiacion69=detectar69(texto,financiacion68);
+   return responder({financiacion68,financiacion69,dilucion71:dilucion71(texto,financiacion69),symbol:sym,url:u.href,formato:/\.txt$/i.test(m[3])?'TXT':'HTML',consultado:new Date().toISOString(),bytesAnalizados:doc.bytesAnalizados,truncado:false,hallazgos,pistasF53:pistasFinanciacionF53(texto),ofertasF63:ofertasF63(texto),indiciosF64:indiciosOperacionF64(texto),cierresDeclarados:cierresDeclaradosSEC(texto),clasificacionF65:clasificarContextosF65(texto),alcanceOfertasF63:'Búsqueda independiente de frases literales en el texto normalizado del documento leído; máximo 6 cantidades únicas. Un patrón puede omitir ofertas o encontrar cantidades de contexto. Contrastar original SEC.',cifrasF57:cifrasF57(texto),revisionF58:avisosRepeticionF58(cifrasF57(texto)),revisionF59:revisionDocumentoF59(texto),advertencia:'Búsqueda literal de términos en un único documento SEC, sin interpretación financiera ni revisión de anexos. Un resultado positivo no confirma acciones emitidas; uno negativo no descarta dilución. Abrir y contrastar el original.'});
  }catch(e){return responder({error:'Lectura SEC no disponible: '+String(e?.message||'fallo de conexión')},502);}
 }
