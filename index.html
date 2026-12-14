@@ -534,7 +534,7 @@ const activos = [
   { nombre: "Grifols Clase B", ticker: "GRF-P.MC", titulos: 128, compra: 7.80, moneda: "€" },
   { nombre: "Cellnex", ticker: "CLNX.MC", titulos: 30, compra: 32.50, moneda: "€" },
   { nombre: "monday.com", ticker: "MNDY", titulos: 28, compra: 71.80, moneda: "€" },
-  { nombre: "Bitcoin", ticker: "BTC", cantidad: 0.01230506, compra: 73953, moneda: "€", tipo: "crypto" },
+  { nombre: "Bitcoin", ticker: "BTC", cantidad: 0.01343666, compra: (0.01230506 * 73953 + 51) / 0.01343666, moneda: "€", tipo: "crypto" },
   { nombre: "Solana", ticker: "SOL", cantidad: 1.824239351, compra: 137.04, moneda: "€", tipo: "crypto" },
   { nombre: "SUI", ticker: "SUI", cantidad: 49.559011098, compra: 4.04, moneda: "€", tipo: "crypto" },
   { nombre: "PEPE", ticker: "PEPE", cantidad: 13433984.02858376, compra: 0.00001489, moneda: "€", tipo: "crypto" },
@@ -980,6 +980,10 @@ function calcularCosteEnEUR(activo, unidades, eurUsd, costes) {
       real.compra === activo.compra && real.moneda === activo.moneda &&
       Number.isFinite(real.totalEUR) && real.totalEUR > 0) {
     return { total: real.totalEUR, provisional: false, realConfirmado: true };
+  }
+  if (activo.ticker === "BTC" && unidades === 0.01343666) {
+    const anterior = real && real.unidades === 0.01230506 && real.moneda === "€" && real.compra === 73953 && Number.isFinite(real.totalEUR) && real.totalEUR > 0 ? real.totalEUR : 0.01230506 * 73953;
+    return {total: anterior + 50 + 1, provisional:true};
   }
   // IREN: suma los 220 títulos anteriores y la compra NUEVA de 45.
   // No valorar toda la posición al antiguo precio medio.
@@ -2637,9 +2641,10 @@ const actualEUR = valorActual;
         </span>
 
         <div style="margin-top:8px;">
-          Cantidad: ${unidades.toLocaleString("es-ES")}<br>
+          Cantidad: ${unidades.toLocaleString("es-ES",activo.ticker==="BTC"?{maximumFractionDigits:8}:undefined)}<br>
           Precio compra: ${formatoNumero(compraEUR)} €${coste.provisional ? " (referencia provisional)" : coste.realConfirmado ? " (coste real confirmado por ti)" : ""}<br>
          Invertido: ${formatoNumero(invertido)} €<br>
+         ${activo.ticker === "BTC" ? `<aside style="margin:10px 0;padding:12px;background:#1a3348;color:#f1f6fc;border-left:3px solid #ffc45a;line-height:1.55"><strong style="color:#ffdc91">Bitcoin · Compra ejecutada el 08/12/2026</strong><br>0,01230506 BTC anteriores + 0,00113160 BTC comprados<br>Importe ejecutado · 50,00 €<br><small>El coste estimado incluye 1,00 € de comisión adicional según la vista previa. El justificante confirma las unidades y el importe, sin detallar el cargo de la comisión.</small></aside>` : ""}
          ${activo.ticker === "IREN" ? `<div style="font-size:13px;color:#b8c9e1;margin:7px 0;">220 títulos previos + 45 comprados el 04/11/2026 a 22,00 USD (991,11 USD con comisión).</div><button type="button" class="editar-iren-coste" style="margin:8px 0;padding:8px 12px;background:#28528c;color:white;border:1px solid #93c5fd;border-radius:8px;cursor:pointer;">✏️ Introducir coste real en € de las 45 nuevas</button><div class="muted" style="font-size:12px;">Sin cargo bancario en EUR, el coste de las 45 nuevas es provisional y queda fijado solo en este navegador. No se sincroniza entre dispositivos.</div>` : ""}
          ${activo.moneda === "$" ? `<button type="button" class="editar-coste-real" style="margin:8px 0;padding:8px 12px;background:#28528c;color:white;border:1px solid #93c5fd;border-radius:8px;cursor:pointer;">✏️ Introducir coste total real en €</button><div class="muted" style="font-size:12px;">Se guarda únicamente en este navegador; no se sincroniza con Openbank ni con otros dispositivos.</div>` : ""}
         Valor actual: ${formatoNumero(valorActual)} €<br>
@@ -3754,9 +3759,10 @@ function iniciarInterfazF39(){
         const n=a.titulos??a.cantidad;
         return '<div style="margin:12px 0;padding:12px;background:#193e59;border-radius:10px">'+
         '<strong>'+escapeHTML(a.nombre)+' ('+escapeHTML(a.ticker)+')</strong><div class="f39-small">'+
-        'Cantidad: '+escapeHTML(n.toLocaleString('es-ES'))+' · '+(resumenCostesF40.has(a.ticker)?'Precio medio calculado: '+escapeHTML(formatoNumero(resumenCostesF40.get(a.ticker).compraEUR))+' €'+(resumenCostesF40.get(a.ticker).provisional?' (provisional)':''):'Precio medio en cálculo; espera a que se actualice la cartera')+
+        'Cantidad: '+escapeHTML(n.toLocaleString('es-ES',a.ticker==='BTC'?{maximumFractionDigits:8}:undefined))+' · '+(resumenCostesF40.has(a.ticker)?'Precio medio calculado: '+escapeHTML(formatoNumero(resumenCostesF40.get(a.ticker).compraEUR))+' €'+(resumenCostesF40.get(a.ticker).provisional?' (provisional)':''):'Precio medio en cálculo; espera a que se actualice la cartera')+
         '</div><div class="f39-small">'+(regla?'Referencia compra: '+escapeHTML(regla.compra)+' · objetivo de venta: '+escapeHTML(regla.venta)+' ('+escapeHTML(a.moneda==='€'&&!a.cotizaUSD?'EUR':'USD')+')':'Sin objetivo registrado')+
         '</div><div class="f39-small">'+escapeHTML(regla?.accion||'Sin recomendación predefinida')+'</div>'+
+        (a.ticker==='BTC'?'<aside style="margin:10px 0;padding:12px;background:#1a3348;color:#f1f6fc;border-left:3px solid #ffc45a;line-height:1.55"><strong style="color:#ffdc91">Bitcoin · Compra ejecutada el 08/12/2026</strong><br>0,01230506 BTC anteriores + 0,00113160 BTC comprados<br>Importe ejecutado · 50,00 €<br><small>El coste estimado incluye 1,00 € de comisión adicional según la vista previa. El justificante confirma las unidades y el importe, sin detallar el cargo de la comisión.</small></aside>':'')+
         '<button class="f39-action" type="button" data-f39-abrir="'+escapeHTML(a.ticker)+'" style="margin-top:8px">Ver ficha completa y precio consultado</button></div>';
       }).join('')+extra.map(t=>'<div style="padding:10px">'+escapeHTML(t)+' · En seguimiento técnico experimental <button class="f39-action" type="button" data-f39-lab="1">Abrir laboratorio</button></div>').join('');
     irResultadoF40();
