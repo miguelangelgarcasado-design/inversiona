@@ -1,4 +1,4 @@
-// Fase 69: lectura documental SEC bajo demanda (compatible con cronologia F63).
+// Fase 70: lectura documental SEC bajo demanda (compatible con cronologia F63).
 // La clasificacion prudente de ofertas y ventas se realiza en index.html.
 // No confirma ejecuciones, no guarda datos ni cambia cartera o reglas del radar.
 const responder=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
@@ -226,6 +226,17 @@ function cierresDeclaradosSEC(texto){
  return cierres;
 }
 
+// Un encabezado del índice no identifica al vendedor.
+function vendedor70(t){
+ const corte=t.search(/\btable of contents\b(?=.{0,220}\b(?:page|prospectus|summary|risk factors)\b)|\buse of proceeds\s+(?:s-)?\d+\s+selling (?:stockholders|shareholders|securityholders)\b/i);
+ const portada=corte>200?t.slice(0,corte):t;
+ const patron=/\b(?:selling (?:stockholders?|shareholders?|securityholders?)(?: named (?:herein|below))? (?:are offering|is offering|may (?:offer|sell)|will (?:offer|sell))\b|(?:resale|offered|sold) by (?:the |our )?(?:selling )?(?:stockholders?|shareholders?|securityholders?)\b|we (?:will not|do not) receive any proceeds (?:from|of) (?:the |any )?(?:sale|resale|offering)\b)/gi;
+ for(const m of portada.matchAll(patron)){
+   const antes=portada.slice(Math.max(0,m.index-100),m.index).split(/[.!?;]/).pop();
+   if(!/\b(?:not|no|never|if|unless|neither)\b/i.test(antes))return m;
+ }
+ return null;
+}
 function detectarF68(texto){
  const t=texto.replace(/\s+/g,' ').trim();
  const portada=t.slice(0,6500);
@@ -233,7 +244,7 @@ function detectarF68(texto){
  const equity=/\b(?:common stock|ordinary shares|common shares|class [a-z] shares|american depositary shares)\b/i;
  const propuesta=/\b(?:we are offering|we offer for sale|the company is offering)\b.{0,220}?\b(?:shares|common stock|ADSs)\b/i.exec(portada);
  const importe=/\$\s*(\d{1,3}(?:,\d{3}){2,}|\d{7,}|\d+(?:\.\d+)?\s+(?:million|billion))\s+(?:(?:[a-z0-9.,&-]+ ){0,7})?(?:shares of (?:class [a-z] )?common stock|ordinary shares|common shares|american depositary shares)\b/i.exec(portada);
- const reventa=/\b(?:selling (?:stockholders|shareholders|securityholders)|resale by|we (?:will not|do not) receive any proceeds)\b/i.test(portada);
+ const reventa=vendedor70(portada);
  const resultado=(estado,m,detalle='')=>({estado,detalle,extracto:m?t.slice(Math.max(0,m.index-55),m.index+m[0].length+85):''});
  if(pre && propuesta && equity.test(portada) && !reventa)
    return resultado('preliminar',importe||propuesta,importe?'Importe de portada · $'+importe[1]:'');
@@ -246,7 +257,7 @@ function detectarF68(texto){
  }
  const cierre=buscar(/\b(?:we|the company|the registrant)\s+(?:have |has )?(?:closed|completed|consummated)\s+(?:our |a |the |its )?(?:underwritten |registered |direct |public |follow-on ){0,4}offering of (?:an aggregate of )?[\d,]+(?:\.\d+)?(?: million)? shares of (?:our |its )?(?:class [a-z] )?(?:common stock|ordinary shares)\b|\b(?:we|the company|the registrant) (?:have |has )?issued and sold (?:an aggregate of )?[\d,]+(?:\.\d+)?(?: million)? shares of (?:our |its )?(?:class [a-z] )?common stock\b/gi);
  if(cierre && !pre && !reventa)return resultado('cierre',cierre);
- if(reventa)return resultado('reventa',/selling (?:stockholders|shareholders|securityholders)|resale by|we (?:will not|do not) receive any proceeds/i.exec(portada));
+ if(reventa)return resultado('reventa',reventa);
  const precio=buscar(/\b(?:public offering price|offering price to the public|price to (?:the )?public)(?: per share)?(?: of| is| was|:)?\s*\$\s*\d+(?:\.\d+)?\s*(?:per (?:share|ADS)\b|(?=\$))/gi,portada);
  if(!pre && precio && equity.test(portada) && (propuesta||/prospectus supplement|pricing of/i.test(portada)))
    return resultado('precio',precio);
@@ -271,7 +282,8 @@ function detectar69(texto,previo){
  const oferta=/\b(?:we are offering|the company is offering|we hereby offer)\b.{0,220}?\b(?:shares|common stock|ADSs)\b/i.exec(p);
  const acciones=/\b(?:common stock|ordinary shares|american depositary shares|common shares)\b/i.test(p);
  const folleto=/prospectus supplement/i.test(cab);
- const reventa=/selling (?:stockholders|shareholders|securityholders)|resale by|we (?:will not|do not) receive any proceeds/i.exec(p.slice(0,4200));
+ const reventa=vendedor70(p.slice(0,6500));
+ if(reventa && oferta && oferta.index<3500)return {estado:'indicio',detalle:'Posible oferta mixta. Comprueba qué acciones ofrece la empresa y cuáles los accionistas.',extracto:evidencia(oferta)+' … '+evidencia(reventa)};
  if(reventa)return {estado:'reventa',extracto:evidencia(reventa)};
  const monto=/\$\s*((?:\d{1,3}(?:,\d{3})+|\d{5,})(?:\.\d+)?|\d+(?:\.\d+)?\s+(?:million|billion))\s+(?:[a-z0-9.,&®-]+ ){0,8}(?:shares of (?:class [a-z] )?common stock|ordinary shares|common shares|american depositary shares)\b/i.exec(p.slice(0,4500));
  const precio=/\b(?:public offering price|offering price(?: to the public)?|price to (?:the )?public)(?: per (?:share|ADS))?(?: of| is| was|:)?\s*\$\s*(\d+(?:\.\d+)?)\s*(?:per (?:share|ADS)\b|(?=\$))/i.exec(p.slice(0,6500));
@@ -283,13 +295,14 @@ function detectar69(texto,previo){
      const n=monto[1].split(' ');
      detalle='Importe de portada · '+(n.length===1?usd(n[0]):n[0].replace('.',',')+(/^million$/i.test(n[1])?' millones':' mil millones')+' de USD');
    }
-   if(pre)return {estado:'preliminar',detalle,extracto:evidencia(monto||pre)};
+   if(pre)return {estado:'preliminar',detalle,extracto:[pre,monto,oferta].filter(Boolean).map(evidencia).join(' … ')};
    if(precio && Number(precio[1])>0 && !/estimated|assumed|hypothetical|illustrative|proposed|maximum/i.test(p.slice(Math.max(0,precio.index-65),precio.index)))
      return {estado:'precio',detalle:'Precio de oferta · '+usd(precio[1])+' por título',extracto:evidencia(precio)};
    const fin=/\bfinal prospectus supplement\b/i.exec(cab);
    return {estado:fin?'definitivo':'folleto',detalle,extracto:evidencia(monto||fin||oferta||precio)};
  }
  if(previo.estado==='precio' && !folleto && /estimated|assumed|hypothetical|illustrative|proposed|maximum/i.test(previo.extracto))return {estado:'indicio',extracto:previo.extracto};
+ if(previo.estado==='sin' && /selling (?:stockholders|shareholders|securityholders)|resale by/i.test(p))return {estado:'indicio',detalle:'No se ha podido identificar al vendedor.'};
  return previo;
 }
 
