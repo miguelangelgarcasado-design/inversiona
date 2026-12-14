@@ -1,4 +1,4 @@
-// Fase 68: lectura documental SEC bajo demanda (compatible con cronologia F63).
+// Fase 69: lectura documental SEC bajo demanda (compatible con cronologia F63).
 // La clasificacion prudente de ofertas y ventas se realiza en index.html.
 // No confirma ejecuciones, no guarda datos ni cambia cartera o reglas del radar.
 const responder=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
@@ -256,6 +256,43 @@ function detectarF68(texto){
  return pista?resultado('indicio',pista):resultado('sin');
 }
 
+// La evidencia se limita al documento consultado. El nombre del formulario no prueba un cierre.
+function detectar69(texto,previo){
+ const p=texto.slice(0,20000).replace(/\s+/g,' ').replace(/\s+([,.])\s*(?=\d)/g,'$1').replace(/([,.]) +(?=\d)/g,'$1').trim();
+ const cab=p.slice(0,2200);
+ const evidencia=m=>m?p.slice(Math.max(0,m.index-45),m.index+m[0].length+65):'';
+ const usd=v=>v.replace(/,/g,'').split('.')[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+(v.includes('.')?','+v.split('.')[1]:'')+' USD';
+ const anexo=/calculation of (?:filing|registration) fee(?: tables?)?/i.exec(cab);
+ if(anexo && /exhibit\s*107\b|net fee due|amount of registration fee/i.test(p) && !/we are offering/i.test(cab)){
+   const total=/total offering amounts?\s*:?\s*\$\s*([\d,]+(?:\.\d+)?)(?![\d,])/i.exec(p);
+   return {estado:'tasas',detalle:(total?'Base de cálculo de la tasa · '+usd(total[1])+'. ':'')+'Este anexo no acredita una venta. No sumes su importe al del folleto.',extracto:evidencia(total||anexo)};
+ }
+ const pre=/preliminary prospectus supplement|subject to completion/i.exec(p.slice(0,3500));
+ const oferta=/\b(?:we are offering|the company is offering|we hereby offer)\b.{0,220}?\b(?:shares|common stock|ADSs)\b/i.exec(p);
+ const acciones=/\b(?:common stock|ordinary shares|american depositary shares|common shares)\b/i.test(p);
+ const folleto=/prospectus supplement/i.test(cab);
+ const reventa=/selling (?:stockholders|shareholders|securityholders)|resale by|we (?:will not|do not) receive any proceeds/i.exec(p.slice(0,4200));
+ if(reventa)return {estado:'reventa',extracto:evidencia(reventa)};
+ const monto=/\$\s*((?:\d{1,3}(?:,\d{3})+|\d{5,})(?:\.\d+)?|\d+(?:\.\d+)?\s+(?:million|billion))\s+(?:[a-z0-9.,&®-]+ ){0,8}(?:shares of (?:class [a-z] )?common stock|ordinary shares|common shares|american depositary shares)\b/i.exec(p.slice(0,4500));
+ const precio=/\b(?:public offering price|offering price(?: to the public)?|price to (?:the )?public)(?: per (?:share|ADS))?(?: of| is| was|:)?\s*\$\s*(\d+(?:\.\d+)?)\s*(?:per (?:share|ADS)\b|(?=\$))/i.exec(p.slice(0,6500));
+ const atm=/at.the.market (?:offering|sales)|sales agreement.{0,120}from time to time/i.test(p.slice(0,4200));
+ if(folleto && acciones && atm)return {estado:'programa',extracto:evidencia(/at.the.market|sales agreement/i.exec(p))};
+ if(folleto && acciones && (oferta||monto||precio)){
+   let detalle='';
+   if(monto){
+     const n=monto[1].split(' ');
+     detalle='Importe de portada · '+(n.length===1?usd(n[0]):n[0].replace('.',',')+(/^million$/i.test(n[1])?' millones':' mil millones')+' de USD');
+   }
+   if(pre)return {estado:'preliminar',detalle,extracto:evidencia(monto||pre)};
+   if(precio && Number(precio[1])>0 && !/estimated|assumed|hypothetical|illustrative|proposed|maximum/i.test(p.slice(Math.max(0,precio.index-65),precio.index)))
+     return {estado:'precio',detalle:'Precio de oferta · '+usd(precio[1])+' por título',extracto:evidencia(precio)};
+   const fin=/\bfinal prospectus supplement\b/i.exec(cab);
+   return {estado:fin?'definitivo':'folleto',detalle,extracto:evidencia(monto||fin||oferta||precio)};
+ }
+ if(previo.estado==='precio' && !folleto && /estimated|assumed|hypothetical|illustrative|proposed|maximum/i.test(previo.extracto))return {estado:'indicio',extracto:previo.extracto};
+ return previo;
+}
+
 export async function onRequestGet({request,env}){
  const q=new URL(request.url).searchParams;
  const sym=(q.get('symbol')||'').trim().toUpperCase(),raw=q.get('url')||'';
@@ -276,6 +313,7 @@ export async function onRequestGet({request,env}){
    const doc=await textoAcotado(res);if(doc.error)return responder({error:doc.error},doc.status);
    const texto=normalizar(doc.texto);const hallazgos=[];
    for(const [tema,exp] of TEMAS){let match,cnt=0;while((match=exp.exec(texto))&&cnt<3&&hallazgos.length<15){const start=Math.max(0,match.index-140),end=Math.min(texto.length,match.index+match[0].length+230);hallazgos.push({tema,extracto:(start?'…':'')+texto.slice(start,end)+(end<texto.length?'…':'')});cnt++;}}
-   return responder({financiacion68:detectarF68(texto),symbol:sym,url:u.href,formato:/\.txt$/i.test(m[3])?'TXT':'HTML',consultado:new Date().toISOString(),bytesAnalizados:doc.bytesAnalizados,truncado:false,hallazgos,pistasF53:pistasFinanciacionF53(texto),ofertasF63:ofertasF63(texto),indiciosF64:indiciosOperacionF64(texto),cierresDeclarados:cierresDeclaradosSEC(texto),clasificacionF65:clasificarContextosF65(texto),alcanceOfertasF63:'Búsqueda independiente de frases literales en el texto normalizado del documento leído; máximo 6 cantidades únicas. Un patrón puede omitir ofertas o encontrar cantidades de contexto. Contrastar original SEC.',cifrasF57:cifrasF57(texto),revisionF58:avisosRepeticionF58(cifrasF57(texto)),revisionF59:revisionDocumentoF59(texto),advertencia:'Búsqueda literal de términos en un único documento SEC, sin interpretación financiera ni revisión de anexos. Un resultado positivo no confirma acciones emitidas; uno negativo no descarta dilución. Abrir y contrastar el original.'});
+   const financiacion68=detectarF68(texto);
+   return responder({financiacion68,financiacion69:detectar69(texto,financiacion68),symbol:sym,url:u.href,formato:/\.txt$/i.test(m[3])?'TXT':'HTML',consultado:new Date().toISOString(),bytesAnalizados:doc.bytesAnalizados,truncado:false,hallazgos,pistasF53:pistasFinanciacionF53(texto),ofertasF63:ofertasF63(texto),indiciosF64:indiciosOperacionF64(texto),cierresDeclarados:cierresDeclaradosSEC(texto),clasificacionF65:clasificarContextosF65(texto),alcanceOfertasF63:'Búsqueda independiente de frases literales en el texto normalizado del documento leído; máximo 6 cantidades únicas. Un patrón puede omitir ofertas o encontrar cantidades de contexto. Contrastar original SEC.',cifrasF57:cifrasF57(texto),revisionF58:avisosRepeticionF58(cifrasF57(texto)),revisionF59:revisionDocumentoF59(texto),advertencia:'Búsqueda literal de términos en un único documento SEC, sin interpretación financiera ni revisión de anexos. Un resultado positivo no confirma acciones emitidas; uno negativo no descarta dilución. Abrir y contrastar el original.'});
  }catch(e){return responder({error:'Lectura SEC no disponible: '+String(e?.message||'fallo de conexión')},502);}
 }
