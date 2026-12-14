@@ -103,7 +103,25 @@
     .f39-pills{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
     .f39-pill{padding:6px 10px;background:#1d415b;border-radius:100px;color:#cde6f3;font-size:12px}
     @media(max-width:520px){.f39-shell{padding:10px}.f39-top{font-size:14px}.f39-search button{padding:11px}.f39-tab{font-size:13px}}
-  </style>
+      .sec69{padding:14px 0;border-top:1px solid #49718c;overflow-wrap:anywhere;min-width:0;line-height:1.45}
+    .sec69 strong,.sec69 small,.sec69 b{display:block;margin:5px 0}
+    .sec69 b{color:#a5ddff;font-size:.95em}
+    .sec69 small{color:#b0c9db;font-size:.86em}
+    .sec69 summary{padding:8px 0}
+    .sec69Resumen{background:#102f47;border-left:3px solid #5ccace;padding:10px;margin:12px 0;line-height:1.5}
+    @media (max-width:640px){
+      #pantallaRadarF39{padding:10px 8px!important;margin-inline:3px!important;width:auto!important;box-sizing:border-box}
+      #radarSalidaF40,#radarSalidaF40 *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+      #radarSalidaF40 :is(ul,ol){padding-inline-start:13px!important;margin-inline:0!important}
+      #radarSalidaF40 :is(ul,ol):has(.f43-sec-result),#radarSalidaF40 .f43-sec-result ul:has(.f53-doc-result){padding-inline:0!important;list-style:none}
+      #radarSalidaF40 :is(.f42-panel,.f47-explain,.f46-rank){padding:9px 5px!important;margin-inline:0!important;max-width:100%}
+      #radarSalidaF40 .f43-sec-result :is(.f42-panel,.f53-doc-result){border:0!important;border-top:1px solid #446680!important;padding:8px 1px!important;margin-inline:0!important}
+      #radarSalidaF40 .f43-sec-result{line-height:1.48;font-size:16px;text-align:left}
+      #radarSalidaF40 .f43-sec-result button{width:100%;margin-inline:0!important;white-space:normal;min-height:44px}
+      #radarSalidaF40 .f43-sec-result li{margin-bottom:10px}
+      #radarSalidaF40 .f43-sec-result summary{padding-block:7px}
+    }
+</style>
 </head>
 
 <body>
@@ -113,7 +131,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 68</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 69</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4235,7 +4253,7 @@ function iniciarRadarF40(){
       datos.push('📉 Técnica: '+filtros+'/5 filtros de esta exploración; la puntuación no constituye una señal de compra.');
       datos.push('📰 Pendientes fuera del Radar: noticias recientes, situación de caja, calendario de financiación, deuda, valoración y emisiones posteriores a las fuentes consultadas.');
       return '<div class="f42-panel f56-riesgos" style="margin-top:12px">'+
-        '<strong>🧭 Fase 65 · Resumen de riesgos pendientes</strong>'+
+        '<strong>🧭 Riesgos pendientes antes de leer los documentos</strong>'+
         '<p class="f39-small">Síntesis automática SOLO de los datos disponibles en esta búsqueda. No es una auditoría ni una verificación de la ejecución de ofertas.</p>'+
         '<ul>'+datos.map(t=>'<li>'+escapar(t)+'</li>').join('')+'</ul>'+
         '<p class="f39-small"><strong>Conclusión:</strong> permanece en observación, sin aprobación de compra. Las notas manuales se muestran por separado y nunca modifican esta clasificación.</p></div>';
@@ -4341,14 +4359,21 @@ function iniciarRadarF40(){
    catch{msg.textContent='No se pudo guardar. Comprueba si el navegador permite almacenamiento local.';}
  });
  function ficha68(d,f,add,root){
-   const b=d.financiacion68;
+   const b=d.financiacion69;
+   const nombre=String(f.url||d.url||'').split('/').pop();
    const fila=add('article','',root);
-   fila.style.cssText='padding:12px 0;border-top:1px solid #49718c;overflow-wrap:anywhere;min-width:0';
+   fila.className='sec69';
+   add('b',[f.form,f.date].filter(Boolean).join(' · '),fila);
+   if(nombre)add('small',nombre,fila);
    let k=b?.estado;
    const especial=/^(?:424B|[SF]-[13](?:$|\/|ASR))/.test(f.form||'');
    if(k==='sin' && d.cierresDeclarados?.length)k='cierre';
    if(k==='sin' && (especial||d.ofertasF63?.length||d.indiciosF64?.hallazgos?.length||d.pistasF53?.length))k='indicio';
    const labels={
+    tasas:'📄 Anexo de tasas · excluir del cálculo de ventas',
+    definitivo:'🟠 Folleto definitivo · cierre por verificar',
+    folleto:'⚪ Folleto de oferta · condiciones por verificar',
+    programa:'⚪ Programa de venta en mercado · comprobar ventas efectivas',
     preliminar:'🟡 Oferta preliminar · cierre por verificar',
     precio:'🟠 Oferta con precio publicado · cierre por verificar',
     cierre:'🔴 Cierre o venta declarados en el texto · comprobar fecha',
@@ -4357,7 +4382,7 @@ function iniciarRadarF40(){
     insuficiente:'⚪ Texto insuficiente para clasificar',
     sin:'🟢 Sin indicios de oferta en el texto examinado'
    };
-   add('strong',labels[k]||'⚪ Clasificación pendiente · actualiza sec-review.js a la fase 68',fila);
+   add('strong',labels[k]||'⚪ Clasificación pendiente · actualiza sec-review.js a la fase 69',fila);
    if(b?.detalle)add('div',b.detalle,fila);
    if(b?.extracto){
      const det=add('details','',fila);
@@ -4365,6 +4390,7 @@ function iniciarRadarF40(){
      add('p',b.extracto,det);
    }
    if(d.bytesAnalizados)add('small',Number(d.bytesAnalizados).toLocaleString('es-ES')+' bytes leídos',fila);
+   fila.estado69=k||'pendiente';
    return fila;
  }
  function cuadroFinanciacionSEC(ticker, documentos, add, lugar){
@@ -4390,10 +4416,16 @@ function iniciarRadarF40(){
    }
    function dibujar(){
      cuerpo.replaceChildren();
-     add('p','Fase 68 · Una ficha por documento. Varios documentos pueden describir la misma operación. Los importes no se suman. Comprueba fechas, anexos y posibles cierres anteriores.',cuerpo);
+     const resumen=add('div','',cuerpo);resumen.className='sec69Resumen';
+     const grupos=new Map();
      const cierres=new Map();
      const resto=[];
      for(const {f,dato} of lecturas.values()){
+       const tarjeta=ficha68(dato,f,add,cuerpo);
+       fuente(f,tarjeta);
+       const k=tarjeta.estado69;
+       grupos.set(k,(grupos.get(k)||0)+1);
+       if(k==='tasas'||k==='pendiente')continue;
        for(const c of dato.cierresDeclarados){
          // La fecha, los títulos y el precio identifican un mismo cierre en esta muestra.
          const clave=JSON.stringify([c.fecha,c.acciones,c.precio||f.url]);
@@ -4407,9 +4439,11 @@ function iniciarRadarF40(){
            o.alcance==='folleto_base'?'Límite del folleto base':o.tipo;
          resto.push({titulo,valor:o.valor||numero(o.cantidad)+' acciones',f,atm:o.alcance==='programa_atm'});
        }
-       const tarjeta=ficha68(dato,f,add,cuerpo);
-       fuente(f,tarjeta);
      }
+     add('strong','Resumen de documentos · '+ticker,resumen);
+     const nombres={preliminar:'Oferta preliminar',precio:'Precio publicado',definitivo:'Folleto definitivo',folleto:'Folleto por verificar',programa:'Programa de ventas',cierre:'Mención de cierre o venta',tasas:'Anexo de tasas',reventa:'Posible reventa',indicio:'Indicios por revisar',sin:'Sin indicios en el texto',insuficiente:'Texto insuficiente',pendiente:'Servidor pendiente de actualizar'};
+     for(const [k,n] of grupos)add('div',n+' · '+(nombres[k]||'Por revisar'),resumen);
+     add('p','Se cuentan documentos. Una operación puede aparecer varias veces. Los importes no se suman ni se calcula la dilución.',resumen);
      if(cierres.size||resto.length)add('h4','Otras referencias del texto · pueden repetirse',cuerpo);
      for(const {c,fuentes} of cierres.values()){
        const fila=add('article','',cuerpo);
@@ -4496,21 +4530,17 @@ function iniciarRadarF40(){
      const j=await r.json();if(!r.ok||j.error)throw Error(j.error||'HTTP '+r.status);
      lugar.replaceChildren();
      const add=(tag,txt,root=lugar)=>{const el=document.createElement(tag);el.textContent=txt;root.append(el);return el;};
-     add('strong','📖 Lectura parcial de documento SEC · '+(j.formato||'HTML/texto'));
-     add('p','Texto examinado: '+Number(j.bytesAnalizados||0).toLocaleString('es-ES')+' bytes. Consulta: '+String(j.consultado||'').slice(0,10)+'.');
-     add('p','La lectura es parcial y orientativa. No confirma emisiones, precios de ejecución ni calcula la dilución.');
-     ficha68(j,{form:btn.dataset.form},add,lugar);
+     const tarjeta=ficha68(j,{form:btn.dataset.form,date:btn.dataset.docFecha,url},add,lugar);
+     add('p','Lectura parcial. La fecha corresponde a la presentación. El texto puede mencionar ventas anteriores.',lugar);
+     if(tarjeta.estado69==='tasas'||tarjeta.estado69==='pendiente')return;
      mostrarCierresDeclaradosSEC(j.cierresDeclarados,add,lugar);
      const cifras=Array.isArray(j.cifrasF57)?j.cifrasF57:[];
      const control=j.revisionF58&&typeof j.revisionF58==='object'?j.revisionF58:{};
-     const encabezado=add('h4','🧭 Fase 65 · Resumen documental');
-     const resumen=add('div','');resumen.className='f42-panel';resumen.style.lineHeight='1.55';
-     const cuenta=t=>cifras.filter(x=>x.tipo===t).length;
+     const resumen=add('details','');resumen.className='f42-panel';
+     add('summary','Comprobar cifras y posibles duplicados',resumen);
      const ofertasF63=Array.isArray(j.ofertasF63)?j.ofertasF63:[];
      const soporteF63=j.alcanceOfertasF63||'';
-     add('p','Referencias en la muestra cuantitativa (máximo 8): ofertas '+cuenta('Oferta anunciada')+' · ventas declaradas '+cuenta('Venta declarada en texto')+' · capacidad máxima '+cuenta('Capacidad o importe máximo')+'.',resumen);
-     const panelOfertasF63=add('details','',resumen);panelOfertasF63.open=true;panelOfertasF63.className='f42-panel';
-     add('summary','🔎 Fase 65 · Comprobación independiente de ofertas',panelOfertasF63);
+     const panelOfertasF63=add('div','',resumen);
      if(!Array.isArray(j.ofertasF63))add('p','⏳ Este servidor SEC aún no devuelve el campo ofertasF63. Actualiza también functions/api/sec-review.js para completar esta comprobación.',panelOfertasF63);
      else if(ofertasF63.length){
        add('p','Se han localizado '+ofertasF63.length+' referencia(s) a ofertas en la lectura del documento. Esto NO confirma colocación, emisión ni cobro.',panelOfertasF63);
@@ -4520,7 +4550,7 @@ function iniciarRadarF40(){
          const det=add('details','',li);add('summary','Ver contexto documental',det);
          add('p',String(o.fragmento||'Sin extracto'),det);
        });
-     }else add('p','El detector de cantidades no extrajo títulos. Revisa la ficha de la fase 68 y el original.',panelOfertasF63);
+     }else add('p','No se pudo extraer el número de acciones. El importe en dólares por sí solo no indica cuántas se emitieron.',panelOfertasF63);
      add('p',soporteF63||'Revisión limitada a coincidencias literales del documento SEC consultado. No se examinan automáticamente anexos, ejecuciones o suscripciones.',panelOfertasF63);
      add('p','⚠️ Las cifras de este bloque NO se suman a las ventas ni a las referencias de la muestra cuantitativa. Una oferta anunciada no es una venta confirmada.',panelOfertasF63);
      add('p','⚠️ La fecha de presentación ('+(btn.dataset.docFecha||'no disponible')+') NO acredita la fecha de ejecución. Cantidades repetidas o de distintos documentos NO deben sumarse.',resumen);
@@ -4531,7 +4561,7 @@ function iniciarRadarF40(){
        const d=document.createElement('details');d.className='f42-panel';d.style.marginTop='10px';d.style.lineHeight='1.55';d.open=abierto;
        const s=document.createElement('summary');s.textContent=titulo;s.style.cursor='pointer';s.style.fontWeight='bold';d.append(s);lugar.append(d);return d;
      };
-     const duplicados=detalles('🔍 Posibles duplicidades y periodos (revisión obligatoria)',true);
+     const duplicados=detalles('🔍 Posibles duplicidades y periodos',false);
      add('p',String(control.alcance||'Solo el documento abierto; no se contrastan otros expedientes.'),duplicados);
      add('p',String(control.periodos||'Periodos de las operaciones no contrastados.'),duplicados);
      if(repetidos.length){
@@ -4625,7 +4655,7 @@ function iniciarRadarF40(){
      const documentosF59=[];const urlsF59=new Set();
      for(const f of elegiblesF59){if(urlsF59.has(f.url))continue;urlsF59.add(f.url);documentosF59.push(f);if(documentosF59.length===3)break;}
      const bloqueComparacionF59=document.createElement('details');bloqueComparacionF59.className='f42-panel';bloqueComparacionF59.style.margin='14px 0';
-     const tituloComparacionF59=document.createElement('summary');tituloComparacionF59.textContent='🗓️ Fase 65 · Comparar documentos y crear cronología SEC (bajo demanda)';bloqueComparacionF59.append(tituloComparacionF59);
+     const tituloComparacionF59=document.createElement('summary');tituloComparacionF59.textContent='🗓️ Comparar documentos y crear cronología SEC';bloqueComparacionF59.append(tituloComparacionF59);
      add('p','Compara hasta tres documentos de la misma empresa y crea una cronología documental ordenada por fecha de presentación. Se priorizan folletos y comunicaciones 8-K. La fecha de presentación NO equivale a fecha de emisión o liquidación.',bloqueComparacionF59);
      const btnCompararF59=document.createElement('button');btnCompararF59.type='button';btnCompararF59.className='f39-action';btnCompararF59.textContent='Examinar y crear cronología de hasta '+documentosF59.length+' documentos';btnCompararF59.disabled=documentosF59.length<2;bloqueComparacionF59.append(btnCompararF59);
      const resultCompararF59=add('div',documentosF59.length<2?'Se requieren al menos dos expedientes SEC válidos en la muestra. No es posible comparar.':'No se ha iniciado ninguna lectura de documentos.',bloqueComparacionF59);
@@ -4868,6 +4898,8 @@ function iniciarRadarF40(){
        btnCompararF59.disabled=false;
      });
      cuadroFinanciacionSEC(ticker,candidatosF59,add,lugar);
+     const cuadro=lugar.lastElementChild;
+     lugar.insertBefore(cuadro,lugar.firstElementChild?.nextSibling||null);
      add('strong','Presentaciones recientes (abrir y revisar el documento original):');
      if(!filings.length)add('p','Sin presentaciones en la muestra; NO implica ausencia de documentos SEC.');
      const ul2=add('ul','');
@@ -4875,6 +4907,7 @@ function iniciarRadarF40(){
        const li=add('li',f.form+' · presentado '+f.date,ul2);
        if(typeof f.url==='string'&&/^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\//.test(f.url)){
          const a=document.createElement('a');a.href=f.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=' · ver documento SEC';a.style.color='#9ddcff';li.append(a);
+         add('small',' · '+f.url.split('/').pop(),li).style.display='block';
          const examinar=document.createElement('button');examinar.type='button';examinar.className='f39-action f53-doc-btn';examinar.textContent='🔎 Examinar texto (parcial)';examinar.dataset.docUrl=f.url;examinar.dataset.form=f.form||'';examinar.dataset.docTicker=ticker;examinar.dataset.docFecha=f.date||'';examinar.style.margin='5px';li.append(examinar);
          const resultado=document.createElement('div');resultado.className='f53-doc-result';resultado.style.cssText='border-left:2px solid #5685ba;padding-left:10px;margin:7px 0;color:#c7dbed';li.append(resultado);
        }
