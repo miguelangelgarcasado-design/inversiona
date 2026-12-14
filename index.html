@@ -131,7 +131,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 69</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 71</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4375,6 +4375,7 @@ function iniciarRadarF40(){
    const especial=/^(?:424B|[SF]-[13](?:$|\/|ASR))/.test(f.form||'');
    if(k==='sin' && d.cierresDeclarados?.length)k='cierre';
    if(k==='sin' && (especial||d.ofertasF63?.length||d.indiciosF64?.hallazgos?.length||d.pistasF53?.length))k='indicio';
+   if(d.dilucion71?.eventos?.length)k='cierre';
    const labels={
     tasas:'📄 Anexo de tasas · excluir del cálculo de ventas',
     definitivo:'🟠 Folleto definitivo · cierre por verificar',
@@ -4388,7 +4389,7 @@ function iniciarRadarF40(){
     insuficiente:'⚪ Texto insuficiente para clasificar',
     sin:'🟢 Sin indicios de oferta en el texto examinado'
    };
-   add('strong',labels[k]||'⚪ Clasificación pendiente · actualiza sec-review.js a la fase 69',fila);
+   add('strong',labels[k]||'⚪ Clasificación pendiente · actualiza sec-review.js a la fase 71',fila);
    if(b?.detalle)add('div',b.detalle,fila);
    if(b?.extracto){
      const det=add('details','',fila);
@@ -4396,8 +4397,35 @@ function iniciarRadarF40(){
      add('p',b.extracto,det);
    }
    if(d.bytesAnalizados)add('small',Number(d.bytesAnalizados).toLocaleString('es-ES')+' bytes leídos',fila);
+   mostrar71(d,k,add,fila);
    fila.estado69=k||'pendiente';
    return fila;
+ }
+ function mostrar71(d,k,add,fila){
+   const info=d.dilucion71;
+   const num=n=>n.toLocaleString('es-ES',{maximumFractionDigits:8});
+   if(!info||info.version!==71){add('small','Falta actualizar el lector SEC a la fase 71.',fila);return}
+   if(k==='tasas')return;
+   const panel=add('div','',fila);panel.className='sec69Resumen';
+   if(info.eventos.length){
+     add('strong','🔴 Emisión declarada en el texto · revisa la fecha',panel);
+     for(const e of info.eventos){
+       add('b',e.fecha.split('-').reverse().join('/')+' · '+num(e.nuevas)+' acciones · '+e.clase,panel);
+       add('div',e.precioUSD?'Precio de emisión · '+num(e.precioUSD)+' USD por acción':'Precio de emisión sin identificar',panel);
+       if(e.anteriores && Number.isFinite(e.porcentaje)){
+         const pct=e.porcentaje<0.01?'< 0,01':e.porcentaje.toLocaleString('es-ES',{maximumFractionDigits:2});
+         add('strong','Reducción relativa de participación · '+pct+' %',panel);
+         add('div',num(e.anteriores)+' acciones anteriores + '+num(e.nuevas)+' nuevas. Se presupone que conservas tus títulos y que solo cambia esa clase por esta emisión.',panel);
+         add('small','Cálculo · nuevas ÷ (anteriores + nuevas) × 100. No estima el cambio de cotización.',panel);
+       }else add('div','Dilución sin calcular. Falta una cifra anterior comparable vinculada a esta operación.',panel);
+       const det=add('details','',panel);add('summary','Comprobar la frase de emisión',det);add('p',e.extracto,det);
+     }
+     return;
+   }
+   if(['preliminar','precio','programa','definitivo','folleto'].includes(k))add('div','🟡 Posible dilución · falta verificar el cierre y las acciones emitidas. El importe anunciado no basta para calcularla.',panel);
+   else if(k==='reventa')add('div','⚪ Comprueba si hay acciones nuevas o solo cambia el propietario de títulos existentes.',panel);
+   else if(k==='sin')add('div','🟢 Sin señales en esta lectura. Otros documentos podrían contener información adicional.',panel);
+   else add('div','⚪ Dilución sin calcular · faltan datos comparables sobre la emisión.',panel);
  }
  function cuadroFinanciacionSEC(ticker, documentos, add, lugar){
    const panel=add('section','',lugar);
@@ -4449,7 +4477,7 @@ function iniciarRadarF40(){
      add('strong','Resumen de documentos · '+ticker,resumen);
      const nombres={preliminar:'Oferta preliminar',precio:'Precio publicado',definitivo:'Folleto definitivo',folleto:'Folleto por verificar',programa:'Programa de ventas',cierre:'Mención de cierre o venta',tasas:'Anexo de tasas',reventa:'Posible reventa',indicio:'Indicios por revisar',sin:'Sin indicios en el texto',insuficiente:'Texto insuficiente',pendiente:'Servidor pendiente de actualizar'};
      for(const [k,n] of grupos)add('div',n+' · '+(nombres[k]||'Por revisar'),resumen);
-     add('p','Se cuentan documentos. Una operación puede aparecer varias veces. Los importes no se suman ni se calcula la dilución.',resumen);
+     add('p','Se cuentan documentos. Una operación puede aparecer varias veces. El color indica la evidencia de cada documento, sin predecir futuras emisiones. No sumes importes ni porcentajes entre fichas. Se muestran hasta cinco emisiones fechadas por documento.',resumen);
      if(cierres.size||resto.length)add('h4','Otras referencias del texto · pueden repetirse',cuerpo);
      for(const {c,fuentes} of cierres.values()){
        const fila=add('article','',cuerpo);
