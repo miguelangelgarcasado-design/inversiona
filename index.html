@@ -121,6 +121,12 @@
       #radarSalidaF40 .f43-sec-result li{margin-bottom:10px}
       #radarSalidaF40 .f43-sec-result summary{padding-block:7px}
     }
+    .r72{padding:14px;background:#10293e;border-radius:12px;border-top:3px solid #65d8cb;color:#ecf5ff;overflow-wrap:anywhere;line-height:1.45}
+    .r72 h3{margin:8px 0;font-size:1.12em;color:white}
+    .r72 small,.r72 b{display:block;color:#a8e7e1;margin:7px 0}
+    .r72 article{margin-top:12px;padding:12px 0;border-top:1px solid #467084}
+    .r72 summary,.r72 a{padding:7px 0;cursor:pointer;color:#a9d8ff}
+    .r72 p{margin:8px 0;color:#d0dbe7}
 </style>
 </head>
 
@@ -131,7 +137,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 71</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 72</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4378,11 +4384,11 @@ function iniciarRadarF40(){
    if(d.dilucion71?.eventos?.length)k='cierre';
    const labels={
     tasas:'📄 Anexo de tasas · excluir del cálculo de ventas',
-    definitivo:'🟠 Folleto definitivo · cierre por verificar',
+    definitivo:'🟠 Folleto definitivo',
     folleto:'⚪ Folleto de oferta · condiciones por verificar',
     programa:'⚪ Programa de venta en mercado · comprobar ventas efectivas',
-    preliminar:'🟡 Oferta preliminar · cierre por verificar',
-    precio:'🟠 Oferta con precio publicado · cierre por verificar',
+    preliminar:'🟡 Oferta preliminar · fecha de presentación',
+    precio:'🟠 Oferta con precio publicado',
     cierre:'🔴 Cierre o venta declarados en el texto · comprobar fecha',
     reventa:'⚪ Posible reventa · comprobar quién vende',
     indicio:'⚪ Posible oferta o financiación · revisar el documento',
@@ -4422,16 +4428,117 @@ function iniciarRadarF40(){
      }
      return;
    }
-   if(['preliminar','precio','programa','definitivo','folleto'].includes(k))add('div','🟡 Posible dilución · falta verificar el cierre y las acciones emitidas. El importe anunciado no basta para calcularla.',panel);
+   if(['preliminar','precio','programa','definitivo','folleto'].includes(k))add('div','🟡 Posible dilución · este documento por sí solo no prueba la ejecución. Comprueba el seguimiento de la empresa.',panel);
    else if(k==='reventa')add('div','⚪ Comprueba si hay acciones nuevas o solo cambia el propietario de títulos existentes.',panel);
    else if(k==='sin')add('div','🟢 Sin señales en esta lectura. Otros documentos podrían contener información adicional.',panel);
    else add('div','⚪ Dilución sin calcular · faltan datos comparables sobre la emisión.',panel);
+ }
+ function vinculos72(lecturas){
+   const ofertas=[],hechos=new Map(),otros=[];
+   let antiguos=0;
+   for(const {f,dato:d} of lecturas.values()){
+     const x=d.seguimiento72;
+     if(x?.version!==72){antiguos++;continue}
+     const tipo=d.financiacion69?.estado;
+     if(tipo==='tasas'||tipo==='reventa')continue;
+     if(x.oferta)ofertas.push({f,...x.oferta,tipo,reg:x.registro,detalle:d.financiacion69.detalle});
+     if(!x.oferta&&!x.emisiones.length&&['indicio','programa','cierre','insuficiente'].includes(tipo))otros.push({f,tipo});
+     for(const e of x.emisiones){
+       if(!f.date||e.fecha>f.date){otros.push({f,tipo:'fecha'});continue}
+       const id=[e.fecha,e.clase,e.nuevas,e.precioUSD].join('|');
+       if(!hechos.has(id))hechos.set(id,{...e,docs:[],regs:new Set()});
+       const item=hechos.get(id);item.docs.push(f);if(x.registro)item.regs.add(x.registro);
+     }
+   }
+   const eventos=[...hechos.values()].sort((a,b)=>b.fecha.localeCompare(a.fecha));
+   const dias=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000;
+   function coincide(o,e){
+     const gap=dias(o.f.date,e.fecha);
+     return o.tipo!=='preliminar'&&o.nuevas&&o.precioUSD&&o.clase&&o.nuevas===e.nuevas&&o.precioUSD===e.precioUSD&&o.clase===e.clase&&gap>=0&&gap<=45&&e.docs.some(f=>f.date>=o.f.date)&&e.regs.size<=1&&(!o.reg||!e.regs.size||e.regs.has(o.reg));
+   }
+   for(const o of ofertas){
+     const candidatos=eventos.filter(e=>coincide(o,e));
+     if(candidatos.length===1&&ofertas.filter(v=>coincide(v,candidatos[0])).length===1){
+       o.evento=candidatos[0];o.evento.relacionada=true;
+     }
+   }
+   for(const o of ofertas.filter(x=>x.tipo==='preliminar'&&x.reg&&x.clase)){
+     const posibles=ofertas.filter(v=>v.tipo!=='preliminar'&&o.reg===v.reg&&o.clase===v.clase&&dias(o.f.date,v.f.date)>=0&&dias(o.f.date,v.f.date)<=10&&(!v.nuevas||!o.nuevas||v.nuevas===o.nuevas));
+     if(posibles.length===1)o.posible=posibles[0];
+   }
+   return {ofertas:ofertas.sort((a,b)=>b.f.date.localeCompare(a.f.date)),eventos,otros,antiguos};
+ }
+ function resumen72(lecturas,add,padre,fuente,ticker,nota,incompleto){
+   const {ofertas,eventos,otros,antiguos}=vinculos72(lecturas);
+   const raiz=add('section','',padre);raiz.className='r72';
+   const fmt=n=>n.toLocaleString('es-ES',{maximumFractionDigits:8});
+   const fecha=s=>String(s||'').split('-').reverse().join('/');
+   const evidencia=(el,t)=>{if(!t)return;const det=add('details','',el);add('summary','Leer evidencia',det);add('p',t,det)};
+   const faltan=ofertas.filter(o=>!o.evento&&!o.posible?.evento);
+   const posible=ofertas.some(o=>o.posible?.evento);
+   add('small','SEGUIMIENTO DE FINANCIACIÓN  ·  '+ticker,raiz);
+   add('h3',antiguos?'⚪ Lector pendiente de actualizar':faltan.length?'🟡 Ofertas con cierre por revisar':posible?'🟡 Relación entre folletos por verificar':otros.some(x=>x.tipo==='programa')?'🟡 Programa de ventas por revisar':incompleto?'⚪ Revisión parcial':eventos.length?'Emisiones declaradas en el historial':otros.length?'⚪ Evidencia insuficiente':'Sin emisión identificada en la muestra',raiz);
+   if(antiguos)add('p','Actualiza functions/api/sec-review.js a la fase 72.',raiz);
+   add('div',nota,raiz);
+   if(incompleto)add('b','Cobertura parcial. Puede faltar información posterior.',raiz);
+   add('p','Una emisión anterior no predice otra. Las etiquetas describen la evidencia disponible. No se suman documentos ni se estima una probabilidad.',raiz);
+   if(otros.length)add('small',otros.length+' documento(s) con información por revisar. Consulta las fichas inferiores.',raiz);
+   function hecho(e,el){
+     add('b','Emisión declarada · '+fecha(e.fecha),el);
+     add('div',fmt(e.nuevas)+' acciones · '+e.clase,el);
+     add('div',e.precioUSD?fmt(e.precioUSD)+' USD por acción':'Precio sin identificar',el);
+     if(Number.isFinite(e.porcentaje))add('div','Reducción relativa de participación si conservas tus títulos · '+fmt(e.porcentaje)+' %',el);
+     else add('small','Sin porcentaje verificable para esta emisión.',el);
+     evidencia(el,e.extracto);for(const f of e.docs)fuente(f,el);
+   }
+   for(const o of ofertas){
+     const el=add('article','',raiz);
+     add('b',(o.tipo==='preliminar'?'Oferta preliminar':o.tipo==='precio'?'Oferta con precio publicado':o.tipo==='definitivo'?'Folleto definitivo':'Folleto en revisión')+' · '+fecha(o.f.date),el);
+     if(o.detalle)add('div',o.detalle,el);
+     if(o.nuevas)add('div',fmt(o.nuevas)+' acciones ofrecidas',el);
+     if(o.precioUSD&&!o.detalle)add('div',fmt(o.precioUSD)+' USD por acción',el);
+     evidencia(el,o.extracto);fuente(o.f,el);
+     if(o.evento){
+       add('p','Vínculo probable por clase, precio, cantidad y fecha. Verifica los originales.',el);hecho(o.evento,el);
+     }else if(o.posible){
+       add('p','Posible continuación en otro folleto por registro, clase y proximidad de fechas. Verifica que sea la misma oferta.',el);fuente(o.posible.f,el);
+     }else add('small','Sin cierre vinculado en la muestra. Esto no implica que la oferta siga abierta.',el);
+   }
+   for(const e of eventos.filter(e=>!e.relacionada))hecho(e,add('article','',raiz));
+   const det=add('details','',raiz);add('summary','Cómo se relacionan los documentos',det);
+   add('p','Se comparan precios y cantidades exactos de la misma clase para cierres entre 0 y 45 días después de la presentación de una oferta con precio. Si hay varias coincidencias, se separan. Los folletos preliminares solo se sugieren como antecedentes si comparten registro y clase en un plazo de 10 días. Los plazos son filtros de búsqueda. Un mismo registro puede cubrir varias ofertas.',det);
+   add('p','Se revisan hasta 20 presentaciones recientes elegibles, 3 índices y 6 archivos adicionales por consulta. Las fichas inferiores describen cada documento por separado. El lector puede omitir frases y anexos.',det);
  }
  function cuadroFinanciacionSEC(ticker, documentos, add, lugar){
    const panel=add('section','',lugar);
    panel.className='f42-panel';
    panel.style.cssText='margin:14px 0;min-width:0;overflow-wrap:anywhere';
    add('strong','Cuadro de financiación · '+ticker,panel);
+   let nota72='Lectura de los documentos iniciales.', parcial72=true, buscado72=false;
+   async function ampliar72(){
+     const fechas=[...lecturas.values()].filter(x=>x.dato.seguimiento72?.oferta||/^424B/.test(x.f.form)).map(x=>x.f.date).filter(Boolean).sort();
+     const primera=documentos.map(x=>x.date).filter(Boolean).sort()[0];
+     const desde=fechas[0]||(Number.isFinite(Date.parse(primera))?new Date(Date.parse(primera)-180*86400000).toISOString().slice(0,10):primera);
+     if(!desde||!lecturas.size)return;
+     const primero=[...lecturas.values()][0];
+     if(!primero.dato.seguimiento72)return;
+     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),22000);
+     estado.textContent='Buscando comunicaciones posteriores y anexos en la SEC…';
+     try{
+       const params=new URLSearchParams({symbol:ticker,url:primero.f.url,desde,modo:'seguimiento72'});
+       const r=await fetch('/api/sec-review?'+params,{signal:ctrl.signal,cache:'no-store'});
+       const d=await r.json();if(!r.ok||!Array.isArray(d.lista))throw Error('Sin historial');
+       const extras=d.lista.filter(x=>/^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/\d+\/\d{18}\/[\w.-]+$/.test(x.url)&&!pendientes.has(x.url)&&!lecturas.has(x.url));
+       const prioridad=f=>/^424B/.test(f.form)?0:/^EX-99/.test(f.form)?1:/^[86]-K/.test(f.form)?2:3;
+       extras.sort((a,b)=>prioridad(a)-prioridad(b)||b.date.localeCompare(a.date));
+       const elegidos=extras.slice(0,6);
+       for(const f of elegidos)pendientes.set(f.url,f);
+       nota72='Desde '+desde+' · '+elegidos.length+' archivo(s) adicional(es) seleccionados. '+(d.issues||[]).join(' ');
+       parcial72=!!d.issues?.length||extras.length>6;
+       buscado72=true;
+     }catch{nota72='No se pudo ampliar la búsqueda. Se conservan las lecturas disponibles.';parcial72=true;}
+     finally{clearTimeout(timer)}
+   }
    const pendientes=new Map(documentos.map(f=>[f.url,f]));
    const lecturas=new Map();
    const boton=add('button','Examinar financiación',panel);
@@ -4442,6 +4549,7 @@ function iniciarRadarF40(){
    estado.setAttribute('role','status');
    const cuerpo=add('div','',panel);
    boton.disabled=!pendientes.size;
+   add('small','La consulta busca también comunicaciones posteriores y anexos de la SEC. Puede tardar unos segundos.',panel).style.display='block';
    const numero=v=>Number(String(v).replace(/,/g,'')).toLocaleString('es-ES',{maximumFractionDigits:8});
    function fuente(f,fila){
      const a=add('a',f.form+' · '+f.date+' · SEC',fila);
@@ -4450,7 +4558,8 @@ function iniciarRadarF40(){
    }
    function dibujar(){
      cuerpo.replaceChildren();
-     const resumen=add('div','',cuerpo);resumen.className='sec69Resumen';
+     resumen72(lecturas,add,cuerpo,fuente,ticker,nota72,parcial72||pendientes.size>0);
+     const resumen=add('details','',cuerpo);resumen.className='sec69Resumen';
      const grupos=new Map();
      const cierres=new Map();
      const resto=[];
@@ -4474,7 +4583,7 @@ function iniciarRadarF40(){
          resto.push({titulo,valor:o.valor||numero(o.cantidad)+' acciones',f,atm:o.alcance==='programa_atm'});
        }
      }
-     add('strong','Resumen de documentos · '+ticker,resumen);
+     add('summary','Resumen de documentos · '+ticker,resumen);
      const nombres={preliminar:'Oferta preliminar',precio:'Precio publicado',definitivo:'Folleto definitivo',folleto:'Folleto por verificar',programa:'Programa de ventas',cierre:'Mención de cierre o venta',tasas:'Anexo de tasas',reventa:'Posible reventa',indicio:'Indicios por revisar',sin:'Sin indicios en el texto',insuficiente:'Texto insuficiente',pendiente:'Servidor pendiente de actualizar'};
      for(const [k,n] of grupos)add('div',n+' · '+(nombres[k]||'Por revisar'),resumen);
      add('p','Se cuentan documentos. Una operación puede aparecer varias veces. El color indica la evidencia de cada documento, sin predecir futuras emisiones. No sumes importes ni porcentajes entre fichas. Se muestran hasta cinco emisiones fechadas por documento.',resumen);
@@ -4503,8 +4612,11 @@ function iniciarRadarF40(){
    boton.addEventListener('click',async()=>{
      boton.disabled=true;
      const errores=[];
-     for(const [url,f] of [...pendientes]){
+     const faltantes=[...pendientes];
+     const leer=async lista=>{
+     for(const [url,f] of lista){
        if(!panel.isConnected)return;
+       if(lecturas.size)await new Promise(resolve=>setTimeout(resolve,240));
        estado.textContent='Leyendo '+f.form+' del '+f.date+'…';
        const ctrl=new AbortController();
        const timer=setTimeout(()=>ctrl.abort(),18000);
@@ -4519,11 +4631,20 @@ function iniciarRadarF40(){
        }catch(e){errores.push(f.form+' del '+f.date+' ('+(e.name==='AbortError'?'tiempo agotado':e.message)+')');}
        finally{clearTimeout(timer);}
      }
+     };
+     await leer(faltantes);
+     if(!panel.isConnected)return;
+     if(!buscado72){
+       const anteriores=new Set(pendientes.keys());
+       await ampliar72();
+       await leer([...pendientes].filter(([url])=>!anteriores.has(url)));
+     }
+     dibujar();
      estado.textContent=lecturas.size+' de '+(lecturas.size+pendientes.size)+' documentos leídos.'+
        (errores.length?' Pendientes: '+errores.join(', ')+'.':'');
-     boton.hidden=!pendientes.size;
-     if(boton.hidden)boton.style.display='none';
-     boton.disabled=!pendientes.size;
+     boton.hidden=!pendientes.size&&buscado72;
+     boton.disabled=boton.hidden;
+     if(!buscado72&&!pendientes.size)boton.textContent='Reintentar búsqueda de comunicaciones';
      if(pendientes.size)boton.textContent='Reintentar documentos pendientes';
    });
  }
