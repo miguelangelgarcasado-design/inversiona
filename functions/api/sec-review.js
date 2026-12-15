@@ -1,4 +1,4 @@
-// Fase 71: lectura documental SEC bajo demanda (compatible con cronologia F63).
+// Fase 72: lectura documental SEC bajo demanda (compatible con cronologia F63).
 // La clasificacion prudente de ofertas y ventas se realiza en index.html.
 // No confirma ejecuciones, no guarda datos ni cambia cartera o reglas del radar.
 const responder=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
@@ -348,6 +348,99 @@ function dilucion71(texto, ficha){
  return salida;
 }
 
+// Consulta voluntaria por emisor. Solo se construyen rutas EDGAR a partir de identificadores validados.
+async function buscar72(cik,ua,q){
+ const desde=q.get('desde')||'';
+ if(!/^\d{4}-\d\d-\d\d$/.test(desde)||!Number.isFinite(Date.parse(desde)))return responder({error:'Fecha inicial no válida.'},400);
+ const issues=[],lista=[],vistas=new Set();
+ const get=async url=>{
+   const r=await fetch(url,{headers:{'User-Agent':ua,Accept:'application/json,text/html'},redirect:'manual'});
+   if(!r.ok)throw Error('HTTP '+r.status);
+   const doc=await textoAcotado(r);
+   if(doc.error)throw Error('Archivo demasiado grande');
+   return doc.texto;
+ };
+ const json=JSON.parse(await get('https://data.sec.gov/submissions/CIK'+String(cik).padStart(10,'0')+'.json'));
+ const rec=json.filings?.recent;
+ if(Number(json.cik)!==Number(cik)||!Array.isArray(rec?.form))throw Error('Historial SEC sin validar');
+ const filas=[];
+ for(let i=0;i<rec.form.length;i++){
+   const form=rec.form[i],date=rec.filingDate[i],acc=rec.accessionNumber[i];
+   if(!/^(?:424B[1-8]|[86]-K|10-[KQ]|20-F|40-F|RW|AW)(?:\/A)?$/.test(form)||!/^\d{4}-\d\d-\d\d$/.test(date)||date<desde||!/^\d{10}-\d\d-\d{6}$/.test(acc))continue;
+   filas.push({form,date,acc,name:rec.primaryDocument[i],path:'/Archives/edgar/data/'+Number(cik)+'/'+acc.replace(/-/g,'')+'/'});
+ }
+ filas.sort((a,b)=>b.date.localeCompare(a.date));
+ function incluir(r,name,form){
+   if(!/^[a-z0-9_-][a-z0-9_.-]*\.(?:htm|html|txt)$/i.test(name))return;
+   const url='https://www.sec.gov'+r.path+name;
+   if(!vistas.has(url)){vistas.add(url);lista.push({url,form,date:r.date});}
+ }
+ const candidatos=filas.slice(0,20);
+ for(const r of candidatos)incluir(r,r.name,r.form);
+ const indices=candidatos.filter(r=>/^(?:424B|[86]-K)/.test(r.form)).sort((a,b)=>Number(/fee/i.test(b.name))-Number(/fee/i.test(a.name))||a.date.localeCompare(b.date));
+ for(const r of indices.slice(0,3)){
+   try{
+     await new Promise(resolve=>setTimeout(resolve,220));
+     const html=await get('https://www.sec.gov'+r.path+r.acc+'-index.html');
+     let validas=0;
+     for(const m of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)){
+       const c=[...m[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(x=>x[1]);
+       if(c.length<4)continue;
+       const tipo=normalizar(c[3]).toUpperCase();
+       if(!/^(?:424B[1-8]|EX-99(?:\.[0-9]+)?|EX-1\.1)$/.test(tipo))continue;
+       const href=/href\s*=\s*["']([^"']+)/i.exec(c[2])?.[1]?.replace(/^\/ix(?:viewer\/doc\/action)?\?doc=/,'');
+       if(!href?.startsWith(r.path))continue;
+       validas++;incluir(r,href.slice(r.path.length),tipo);
+     }
+     if(!validas)issues.push('Sin anexos o folletos legibles en '+r.form+' del '+r.date);
+   }catch{issues.push('Índice no disponible · '+r.form+' del '+r.date)}
+ }
+ if(indices.length>3||filas.length>20)issues.push('Se ha limitado el número de expedientes revisados.');
+ return responder({lista,issues,desde,indices:Math.min(3,indices.length)});
+}
+function datos72(t,ficha,info){
+ const p=t.slice(0,8500).replace(/\s+/g,' ').replace(/(\d)\s*,\s*(?=\d{3}\b)/g,'$1,');
+ const registro=/\b(?:registration|file)\s*(?:no\.?|number)\s*:?\s*(333-\d{4,9})\b/i.exec(p)?.[1]||null;
+ const out={version:72,registro,oferta:null,emisiones:[],aviso:null};
+ if(['tasas','reventa','programa'].includes(ficha.estado)||/oferta mixta/i.test(ficha.detalle||''))return out;
+ const clase=/\b(?:class [a-z] )?(?:common stock|ordinary shares)\b/i;
+ const unidades=m=>{const n=Number(m?.[1]?.replace(/,/g,''));return Number.isSafeInteger(n)&&n>0?n:null};
+ const cuenta=/(?:^|\s)([1-9]\d{0,2}(?:,\d{3})+|[1-9]\d{0,14}) (?:newly issued )?shares of (?:its |our )?(?:class [a-z] )?(?:common stock|ordinary shares)\b/i;
+ const precio=/(?:public offering price|offering price(?: to the public)?|price to (?:the )?public|purchase price)(?: per share)?(?: of| is| was|:)?\s*\$\s*(\d+(?:\.\d+)?)\s*(?:per share\b|(?=\$))/i;
+ const visible=p.split(/table of contents/i)[0]||p;
+ const fragmento=(s,m)=>s.slice(Math.max(0,m.index-50),m.index+m[0].length+90);
+ const esFolleto=['preliminar','definitivo','precio','folleto'].includes(ficha.estado);
+ const tramo=visible.slice(0,6500);
+ const pr=precio.exec(tramo);
+ const tit=cuenta.exec(tramo);
+ const condicion=(s,m)=>m&&/\b(?:up to|option|maximum|proposed|estimated|assumed|hypothetical|illustrative|expected|additional|warrants?|if)\b/i.test(s.slice(Math.max(0,m.index-95),m.index).split(/\.\s/).pop());
+ if(esFolleto){
+   const precioUSD=ficha.estado==='precio'&&pr&&!condicion(tramo,pr)&&Number(pr[1])>0?Number(pr[1]):null;
+   const nuevas=tit&&!condicion(tramo,tit)?unidades(tit):null;
+   out.oferta={clase:(tit?.[0]||tramo).match(clase)?.[0]?.toLowerCase()||null,nuevas,precioUSD,extracto:[tit,pr].filter(Boolean).map(m=>fragmento(tramo,m)).join(' … ')||ficha.extracto};
+ }
+ if(esFolleto)return out;
+ // Se exige una fecha de operación y una afirmación del emisor. No inferir el cierre de un precio.
+ for(const e of info.eventos){
+   if(/\b(?:assuming|hypothetical|subject to|if|conditional|would|expected to|treasury shares|unless)\b/i.test(e.extracto))continue;
+   out.emisiones.push({...e,clase:e.clase.toLowerCase()});
+ }
+ const fecha=/\bOn ((?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}),? (?:the company|we|the registrant) (?:issued and sold|closed|completed|consummated) (?:an? |the |our |its )?(?:(?:underwritten|registered|direct|public|follow-on|offering|of|sale|aggregate|total|an) ){0,9}([1-9][\d,]{0,20}) (?:newly issued )?shares of (?:its |our )?((?:class [a-z] )?(?:common stock|ordinary shares))\b/gi;
+ for(const m of t.matchAll(fecha)){
+   const dia=new Date(m[1]+' UTC');
+   if(!Number.isFinite(+dia)||dia.toLocaleDateString('en-US',{timeZone:'UTC',month:'long',day:'numeric',year:'numeric'}).toLowerCase()!==m[1].toLowerCase())continue;
+   const x=t.slice(m.index+m[0].length,m.index+m[0].length+280).split(/\.\s|[;!?]/)[0];
+   const ant=t.slice(Math.max(0,m.index-200),m.index).split(/\.\s|[;!?]/).pop();
+   if(/\b(?:if|assuming|pro forma|hypothetical|unless|would|could|may|expected|proposed|subject to|not|conditional|illustrative|treasury|selling stockholders|upon exercise|pre-funded|warrants?|in lieu|up to|option)\b/i.test(ant+' '+x))continue;
+   const n=unidades([null,m[2]]);
+   if(!n||!/^(?:\d{1,3}(?:,\d{3})+|\d+)$/.test(m[2]))continue;
+   const precioM=/^ at (?:a |an |the )?(?:public offering |purchase |offering |issue )?(?:price of )?\$\s*(\d+(?:\.\d+)?) per share\b/i.exec(x);
+   const e={fecha:dia.toISOString().slice(0,10),clase:m[3].toLowerCase(),nuevas:n,precioUSD:Number(precioM?.[1])||null,extracto:m[0]+x};
+   if(!out.emisiones.some(v=>v.fecha===e.fecha&&v.clase===e.clase&&v.nuevas===n&&v.precioUSD===e.precioUSD)&&out.emisiones.length<5)out.emisiones.push(e);
+ }
+ return out;
+}
+
 export async function onRequestGet({request,env}){
  const q=new URL(request.url).searchParams;
  const sym=(q.get('symbol')||'').trim().toUpperCase(),raw=q.get('url')||'';
@@ -361,6 +454,7 @@ export async function onRequestGet({request,env}){
    if(!mapRes.ok)return responder({error:'No se pudo validar el ticker frente a SEC.'},502);
    const mapa=await mapRes.json();const reg=Object.values(mapa).find(v=>String(v?.ticker||'').toUpperCase()===sym);
    if(!reg||String(Number(m[1]))!==String(reg.cik_str))return responder({error:'El documento no coincide con el emisor consultado.'},400);
+   if(q.get('modo')==='seguimiento72')return await buscar72(reg.cik_str,ua,q);
    const res=await fetch(u.href,{headers:{'User-Agent':ua,'Accept':'text/html,text/plain;q=0.9'},redirect:'manual'});
    if(!res.ok)return responder({error:'SEC no permite recuperar este documento ahora (HTTP '+res.status+'). Abrir enlace original.'},502);
    const ct=res.headers.get('content-type')||'';
@@ -370,6 +464,10 @@ export async function onRequestGet({request,env}){
    for(const [tema,exp] of TEMAS){let match,cnt=0;while((match=exp.exec(texto))&&cnt<3&&hallazgos.length<15){const start=Math.max(0,match.index-140),end=Math.min(texto.length,match.index+match[0].length+230);hallazgos.push({tema,extracto:(start?'…':'')+texto.slice(start,end)+(end<texto.length?'…':'')});cnt++;}}
    const financiacion68=detectarF68(texto);
    const financiacion69=detectar69(texto,financiacion68);
-   return responder({financiacion68,financiacion69,dilucion71:dilucion71(texto,financiacion69),symbol:sym,url:u.href,formato:/\.txt$/i.test(m[3])?'TXT':'HTML',consultado:new Date().toISOString(),bytesAnalizados:doc.bytesAnalizados,truncado:false,hallazgos,pistasF53:pistasFinanciacionF53(texto),ofertasF63:ofertasF63(texto),indiciosF64:indiciosOperacionF64(texto),cierresDeclarados:cierresDeclaradosSEC(texto),clasificacionF65:clasificarContextosF65(texto),alcanceOfertasF63:'Búsqueda independiente de frases literales en el texto normalizado del documento leído; máximo 6 cantidades únicas. Un patrón puede omitir ofertas o encontrar cantidades de contexto. Contrastar original SEC.',cifrasF57:cifrasF57(texto),revisionF58:avisosRepeticionF58(cifrasF57(texto)),revisionF59:revisionDocumentoF59(texto),advertencia:'Búsqueda literal de términos en un único documento SEC, sin interpretación financiera ni revisión de anexos. Un resultado positivo no confirma acciones emitidas; uno negativo no descarta dilución. Abrir y contrastar el original.'});
+   const info=dilucion71(texto,financiacion69);
+   const seguimiento72=datos72(texto,financiacion69,info);
+   if(info.eventos.length&&!seguimiento72.emisiones.length&&financiacion69.estado==='cierre')financiacion69.estado='indicio';
+   info.eventos=seguimiento72.emisiones;
+   return responder({seguimiento72,financiacion68,financiacion69,dilucion71:info,symbol:sym,url:u.href,formato:/\.txt$/i.test(m[3])?'TXT':'HTML',consultado:new Date().toISOString(),bytesAnalizados:doc.bytesAnalizados,truncado:false,hallazgos,pistasF53:pistasFinanciacionF53(texto),ofertasF63:ofertasF63(texto),indiciosF64:indiciosOperacionF64(texto),cierresDeclarados:cierresDeclaradosSEC(texto),clasificacionF65:clasificarContextosF65(texto),alcanceOfertasF63:'Búsqueda independiente de frases literales en el texto normalizado del documento leído; máximo 6 cantidades únicas. Un patrón puede omitir ofertas o encontrar cantidades de contexto. Contrastar original SEC.',cifrasF57:cifrasF57(texto),revisionF58:avisosRepeticionF58(cifrasF57(texto)),revisionF59:revisionDocumentoF59(texto),advertencia:'Búsqueda literal de términos en un único documento SEC, sin interpretación financiera ni revisión de anexos. Un resultado positivo no confirma acciones emitidas; uno negativo no descarta dilución. Abrir y contrastar el original.'});
  }catch(e){return responder({error:'Lectura SEC no disponible: '+String(e?.message||'fallo de conexión')},502);}
 }
