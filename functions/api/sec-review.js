@@ -1,4 +1,4 @@
-// Fase 73: lectura documental SEC bajo demanda (compatible con cronologia F63).
+// Fase 76: lectura documental SEC bajo demanda (compatible con cronologia F63).
 // La clasificacion prudente de ofertas y ventas se realiza en index.html.
 // No confirma ejecuciones, no guarda datos ni cambia cartera o reglas del radar.
 const responder=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
@@ -413,6 +413,21 @@ function cierresRedondeados(texto) {
   }
   return cierres;
 }
+function comisionesPortada(texto, acciones) {
+  if (!Number.isSafeInteger(acciones) || acciones <= 0) return null;
+  const portada = texto.slice(0, 10000).replace(/\s+/g, ' ');
+  const importe = String.raw`\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)`;
+  const filaPrecio = String.raw`\b(?:public )?offering price\s*` + importe + '\\s*' + importe;
+  const filaComision = String.raw`\s+underwriting discounts? and commissions?\s*(?:\(\s*\d+\s*\))?\s*` + importe + '\\s*' + importe;
+  const patron = new RegExp(filaPrecio + filaComision + String.raw`(?=\s+proceeds\b)`, 'ig');
+  const filas = [...portada.matchAll(patron)];
+  if (filas.length !== 1) return null;
+  const [precio, bruto, porAccion, total] = filas[0].slice(1).map(s => Number(s.replace(/,/g, '')));
+  if (![precio, bruto, porAccion, total].every(n => Number.isFinite(n) && n > 0) ||
+      total >= bruto || Math.abs(acciones * precio - bruto) > 0.011 ||
+      Math.abs(acciones * porAccion - total) > 0.011) return null;
+  return {precio, bruto, porAccion, total, extracto: filas[0][0]};
+}
 function datos72(t,ficha,info){
  const p=t.slice(0,8500).replace(/\s+/g,' ').replace(/(\d)\s*,\s*(?=\d{3}\b)/g,'$1,');
  const registro=/\b(?:registration|file)\s*(?:no\.?|number)\s*:?\s*(333-\d{4,9})\b/i.exec(p)?.[1]||null;
@@ -481,6 +496,9 @@ export async function onRequestGet({request,env}){
    const financiacion69=detectar69(texto,financiacion68);
    const info=dilucion71(texto,financiacion69);
    const seguimiento72=datos72(texto,financiacion69,info);
+   if (financiacion69.estado === 'precio' && seguimiento72.oferta) {
+     seguimiento72.oferta.comision = comisionesPortada(texto, seguimiento72.oferta.nuevas);
+   }
    if(info.eventos.length&&!seguimiento72.emisiones.length&&financiacion69.estado==='cierre')financiacion69.estado='indicio';
    info.eventos=seguimiento72.emisiones;
    return responder({cierres73:cierresRedondeados(texto),seguimiento72,financiacion68,financiacion69,dilucion71:info,symbol:sym,url:u.href,formato:/\.txt$/i.test(m[3])?'TXT':'HTML',consultado:new Date().toISOString(),bytesAnalizados:doc.bytesAnalizados,truncado:false,hallazgos,pistasF53:pistasFinanciacionF53(texto),ofertasF63:ofertasF63(texto),indiciosF64:indiciosOperacionF64(texto),cierresDeclarados:cierresDeclaradosSEC(texto),clasificacionF65:clasificarContextosF65(texto),alcanceOfertasF63:'Búsqueda independiente de frases literales en el texto normalizado del documento leído; máximo 6 cantidades únicas. Un patrón puede omitir ofertas o encontrar cantidades de contexto. Contrastar original SEC.',cifrasF57:cifrasF57(texto),revisionF58:avisosRepeticionF58(cifrasF57(texto)),revisionF59:revisionDocumentoF59(texto),advertencia:'Búsqueda literal de términos en un único documento SEC, sin interpretación financiera ni revisión de anexos. Un resultado positivo no confirma acciones emitidas; uno negativo no descarta dilución. Abrir y contrastar el original.'});
