@@ -137,7 +137,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 75</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 76</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4515,6 +4515,16 @@ function iniciarRadarF40(){
    add('p', 'Bruto calculado del folleto · ' + formato.format(acciones) +
        ' acciones × ' + formato.format(precio) + ' USD = ' +
        formato.format(bruto) + ' USD.', bloque);
+   const comision = oferta.comision;
+   if (comision && comision.precio === precio && Math.abs(comision.bruto - bruto) <= 0.011) {
+     add('p', 'Descuentos y comisiones de colocación · ' + formato.format(comision.porAccion) +
+         ' USD por acción · ' + formato.format(comision.total) + ' USD en total.', bloque);
+     add('p', 'Importe tras la comisión y antes de otros gastos · ' +
+         formato.format(bruto - comision.total) + ' USD.', bloque);
+     const detalle = add('details', '', bloque);
+     add('summary', 'Ver cifras del folleto', detalle);
+     add('p', comision.extracto, detalle);
+   }
    add('p', 'Neto declarado al cierre · aproximadamente ' +
        formato.format(netoMillones) + ' millones USD.', bloque);
    return true;
