@@ -137,7 +137,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 74</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 75</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4495,6 +4495,30 @@ function iniciarRadarF40(){
      oferta.cierreRedondeado = cierre;
    }
  }
+ function mostrarImportesOferta(oferta, cierre, add, destino) {
+   const acciones = oferta.nuevas;
+   // El lector también entrega el precio de portada como texto con formato español.
+   const detalle = /^Precio de oferta · (\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d+))? USD por título$/.exec(oferta.detalle || '');
+   const precioPortada = detalle ? Number(detalle[1].replace(/\./g, '') + '.' + (detalle[2] || '0')) : null;
+   if (/\bADSs?\b|depositary shares/i.test(oferta.extracto || '')) return;
+   if (oferta.precioUSD && precioPortada && oferta.precioUSD !== precioPortada) return;
+   const precio = oferta.precioUSD ?? precioPortada;
+   if (!Number.isSafeInteger(acciones) || acciones <= 0 ||
+       !Number.isFinite(precio) || precio <= 0) return;
+   const bruto = acciones * precio;
+   const netoMillones = Number(cierre.netoMillones);
+   if (!Number.isFinite(bruto) || bruto > Number.MAX_SAFE_INTEGER ||
+       !Number.isFinite(netoMillones) || netoMillones <= 0) return;
+   const formato = new Intl.NumberFormat('es-ES', {maximumFractionDigits: 8});
+   const bloque = add('div', '', destino);
+   add('b', 'Importe bruto de la oferta e ingreso neto', bloque);
+   add('p', 'Bruto calculado del folleto · ' + formato.format(acciones) +
+       ' acciones × ' + formato.format(precio) + ' USD = ' +
+       formato.format(bruto) + ' USD.', bloque);
+   add('p', 'Neto declarado al cierre · aproximadamente ' +
+       formato.format(netoMillones) + ' millones USD.', bloque);
+   return true;
+ }
  function resumen72(lecturas,add,padre,fuente,ticker,nota,incompleto){
    const {ofertas,eventos,otros,antiguos}=vinculos72(lecturas);
    const raiz=add('section','',padre);raiz.className='r72';
@@ -4525,13 +4549,15 @@ function iniciarRadarF40(){
      const el = add('article','',raiz);
      add('b','Cierre declarado · '+fecha(c.fecha),el);
      add('div',fmt(Number(c.millones))+' millones de acciones · '+c.clase,el);
-     add('div','Ingresos netos declarados · '+fmt(Number(c.netoMillones))+' millones USD',el);
+     let importesMostrados = false;
      if (c.folletoProbable) {
        const oferta = c.folletoProbable;
        add('b','Vínculo probable con el folleto del '+fecha(oferta.f.date),el);
        add('p',fmt(oferta.nuevas)+' acciones ofrecidas encajan con los '+String(c.millones).replace('.',',')+' millones declarados al redondear. Coinciden la clase de acción y las fechas son compatibles. Solo hay una coincidencia en la muestra.',el);
+       importesMostrados = mostrarImportesOferta(oferta, c, add, el);
        fuente(oferta.f,el);
      } else add('small','Consulta la evidencia del informe para identificar el folleto correspondiente.',el);
+     if (!importesMostrados) add('div','Ingresos netos declarados · '+fmt(Number(c.netoMillones))+' millones USD',el);
      evidencia(el,c.extracto);
      for (const f of c.docs) fuente(f,el);
    }
