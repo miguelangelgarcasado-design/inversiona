@@ -137,7 +137,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 77</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 78</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4547,21 +4547,26 @@ function iniciarRadarF40(){
    const d=add('details','',el);
    add('summary','Ver base del cálculo',d);add('p',base.extracto,d);
  }
- function decision77(x, activo, regla, completa, hoy) {
-   const posicion = (activo?.titulos ?? activo?.cantidad ?? 0)>0;
-   const dias = (Date.parse(hoy) - Date.parse(x?.fecha))/86400000;
-   const valido = x?.precio>0 && Number.isFinite(x.precio) && dias>=0 && dias<=4;
-   if (!valido) return ['Esperar','Actualiza el Radar para disponer de un cierre de los últimos cuatro días.'];
-   const contexto = 'Último cierre · '+x.precio.toLocaleString('es-ES')+' USD ('+x.fecha+'). ';
-   if (!regla || !(activo?.moneda==='$' || activo?.cotizaUSD===true) ||
-       !(regla.venta>regla.compra && regla.compra>0)) return ['Esperar',contexto+'Faltan niveles de compra y venta comparables en USD.'];
-   const niveles = 'Compra de referencia · '+regla.compra+' USD. Objetivo de venta · '+regla.venta+' USD. ';
-   const motivo = contexto+niveles;
-   if (posicion && x.precio>=regla.venta) return ['Valorar venta parcial',motivo+'El cierre alcanza tu objetivo.'];
-   if (!completa || x.confianza?.candidato!==true) return ['Esperar',motivo+'Para plantear una compra falta completar la revisión o superar la criba del Radar.'];
-   if (x.precio<=regla.compra && /no (?:ampliar|promediar|comprar)/i.test(regla.accion||'')) return ['Esperar',motivo+'Tu regla pide prudencia antes de ampliar.'];
-   if (x.precio<=regla.compra) return ['Valorar compra',motivo+'El cierre entra en tu zona de compra y supera la criba del Radar.'];
-   return posicion ? ['Mantener',motivo+'El cierre está entre tus niveles.'] : ['Esperar',motivo+'El cierre queda por encima de tu zona de entrada.'];
+ function decision78(x, activo, regla, completa, hoy) {
+   const posicion = (activo?.titulos ?? activo?.cantidad ?? 0) > 0;
+   const espera = posicion ? 'Esperar para ampliar' : 'Esperar para entrar';
+   const dias = (Date.parse(hoy) - Date.parse(x?.fecha)) / 86400000;
+   if (!(x?.precio > 0 && Number.isFinite(x.precio) && dias >= 0 && dias <= 4))
+     return ['Esperar', 'Actualiza el Radar para disponer de un cierre de los últimos cuatro días.'];
+   const usd = n => n.toLocaleString('es-ES', {minimumFractionDigits:2, maximumFractionDigits:8})+' USD';
+   const cierre = 'Último cierre · '+usd(x.precio)+' ('+x.fecha+'). ';
+   if (!(activo?.moneda==='$' || activo?.cotizaUSD===true) ||
+       !(Number.isFinite(regla?.compra) && Number.isFinite(regla?.venta) && regla.venta>regla.compra && regla.compra>0))
+     return ['Esperar', cierre+'Faltan niveles de compra y venta comparables en USD.'];
+   const niveles = 'Compra de referencia · '+usd(regla.compra)+'. Objetivo de venta · '+usd(regla.venta)+'.';
+   if (posicion && x.precio >= regla.venta) return ['Valorar venta parcial', cierre+'El cierre alcanza tu objetivo. '+niveles];
+   const encima = x.precio > regla.compra;
+   const precio = encima ? 'El cierre está '+usd(x.precio-regla.compra)+' por encima de tu referencia de compra.' : 'El cierre está en tu zona de compra.';
+   const motivo = cierre+precio+' '+niveles;
+   if (!completa || x.confianza?.candidato!==true) return [espera,motivo];
+   if (encima) return [posicion?'Mantener':espera,motivo];
+   if (/no (?:ampliar|promediar|comprar)/i.test(regla.accion||'')) return [espera,motivo+' Tu regla pide prudencia antes de ampliar.'];
+   return ['Valorar compra',motivo];
  }
  function resumen72(lecturas,add,padre,fuente,ticker,nota,incompleto){
    const {ofertas,eventos,otros,antiguos}=vinculos72(lecturas);
@@ -4740,10 +4745,15 @@ function iniciarRadarF40(){
      const regla = typeof reglas==='undefined' ? null : reglas[ticker];
      const hoy = new Date().toLocaleDateString('sv-SE',{timeZone:'America/New_York'});
      const completa = buscado72 && !parcial72 && !pendientes.size && lecturas.size>0;
-     const [accion,motivo] = decision77(contexto,activo,regla,completa,hoy);
+     const [accion,motivo] = decision78(contexto,activo,regla,completa,hoy);
      const final = add('section','',cuerpo); final.className='r72';
      add('b','Conclusión · '+accion,final);
      add('p',motivo,final);
+     const cobertura = pendientes.size ? pendientes.size+' documento(s) pendientes de lectura.'
+       : completa ? 'Muestra seleccionada revisada.' : buscado72 ? 'Cobertura parcial de los expedientes.' : 'Búsqueda adicional pendiente.';
+     add('div','Documentación SEC · '+cobertura,final);
+     const candidato = contexto?.confianza?.candidato;
+     add('div','Criba del Radar · '+(candidato===true?'Superada.':candidato===false?'Pendiente. '+(contexto.confianza.motivo||contexto.confianza.texto||'Revisa los filtros del Radar.'):'Sin resultado disponible.'),final);
      if(activo?.titulos>0)add('small','Posición registrada · '+activo.titulos.toLocaleString('es-ES')+' acciones.',final);
    }
    boton.addEventListener('click',async()=>{
