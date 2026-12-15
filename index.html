@@ -137,7 +137,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 73</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 74</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4468,6 +4468,33 @@ function iniciarRadarF40(){
    }
    return {ofertas:ofertas.sort((a,b)=>b.f.date.localeCompare(a.f.date)),eventos,otros,antiguos};
  }
+ function relacionarCierresRedondeados(ofertas, declaraciones) {
+   const candidatos = new Map();
+   const frecuencia = new Map();
+   for (const cierre of declaraciones.values()) {
+     const cifra = String(cierre.millones);
+     if (!/^\d+(?:\.\d{1,4})?$/.test(cifra)) continue;
+     const decimales = (cifra.split('.')[1] || '').length;
+     const unidad = 10 ** (6 - decimales);
+     const centro = Number(cifra.replace('.', '')) * unidad;
+     const posibles = ofertas.filter(oferta => {
+       const dias = (Date.parse(cierre.fecha) - Date.parse(oferta.f.date)) / 86400000;
+       return oferta.tipo === 'precio' && oferta.clase === cierre.clase &&
+         Number.isSafeInteger(oferta.nuevas) && oferta.nuevas > 0 &&
+         dias >= 0 && dias <= 7 && oferta.nuevas >= centro - unidad / 2 &&
+         oferta.nuevas < centro + unidad / 2;
+     });
+     candidatos.set(cierre, posibles);
+     for (const oferta of posibles) frecuencia.set(oferta, (frecuencia.get(oferta) || 0) + 1);
+   }
+   for (const [cierre, posibles] of candidatos) {
+     if (!posibles.length) continue;
+     const oferta = posibles[0];
+     if (posibles.length !== 1 || frecuencia.get(oferta) !== 1 || oferta.evento) continue;
+     cierre.folletoProbable = oferta;
+     oferta.cierreRedondeado = cierre;
+   }
+ }
  function resumen72(lecturas,add,padre,fuente,ticker,nota,incompleto){
    const {ofertas,eventos,otros,antiguos}=vinculos72(lecturas);
    const raiz=add('section','',padre);raiz.className='r72';
@@ -4483,6 +4510,7 @@ function iniciarRadarF40(){
        declaraciones.get(clave).docs.push(f);
      }
    }
+   relacionarCierresRedondeados(ofertas, declaraciones);
    const faltan=ofertas.filter(o=>!o.evento&&!o.posible?.evento);
    const posible=ofertas.some(o=>o.posible?.evento);
    add('small','SEGUIMIENTO DE FINANCIACIÓN  ·  '+ticker,raiz);
@@ -4498,7 +4526,12 @@ function iniciarRadarF40(){
      add('b','Cierre declarado · '+fecha(c.fecha),el);
      add('div',fmt(Number(c.millones))+' millones de acciones · '+c.clase,el);
      add('div','Ingresos netos declarados · '+fmt(Number(c.netoMillones))+' millones USD',el);
-     add('small','El informe expresa las cifras en millones. El vínculo con cada folleto se revisa por separado.',el);
+     if (c.folletoProbable) {
+       const oferta = c.folletoProbable;
+       add('b','Vínculo probable con el folleto del '+fecha(oferta.f.date),el);
+       add('p',fmt(oferta.nuevas)+' acciones ofrecidas encajan con los '+String(c.millones).replace('.',',')+' millones declarados al redondear. Coinciden la clase de acción y las fechas son compatibles. Solo hay una coincidencia en la muestra.',el);
+       fuente(oferta.f,el);
+     } else add('small','Consulta la evidencia del informe para identificar el folleto correspondiente.',el);
      evidencia(el,c.extracto);
      for (const f of c.docs) fuente(f,el);
    }
@@ -4519,12 +4552,16 @@ function iniciarRadarF40(){
      evidencia(el,o.extracto);fuente(o.f,el);
      if(o.evento){
        add('p','Vínculo probable por clase, precio, cantidad y fecha. Verifica los originales.',el);hecho(o.evento,el);
+     }else if(o.cierreRedondeado){
+       add('small','Vínculo probable con el cierre del '+fecha(o.cierreRedondeado.fecha),el);
+       for(const f of o.cierreRedondeado.docs) fuente(f,el);
      }else if(o.posible){
        add('p','Posible continuación en otro folleto por registro, clase y proximidad de fechas. Verifica que sea la misma oferta.',el);fuente(o.posible.f,el);
      }else add('small','Vínculo con un cierre pendiente de verificar para este folleto.',el);
    }
    for(const e of eventos.filter(e=>!e.relacionada))hecho(e,add('article','',raiz));
    const det=add('details','',raiz);add('summary','Cómo se relacionan los documentos',det);
+   add('p','Para cifras expresadas en millones se respeta la precisión del informe. Se busca una coincidencia única en ambos sentidos con una oferta con precio de la misma clase presentada entre el día del cierre y los siete días anteriores.',det);
    add('p','Se comparan precios y cantidades exactos de la misma clase para cierres entre 0 y 45 días después de la presentación de una oferta con precio. Si hay varias coincidencias, se separan. Los folletos preliminares solo se sugieren como antecedentes si comparten registro y clase en un plazo de 10 días. Los plazos son filtros de búsqueda. Un mismo registro puede cubrir varias ofertas.',det);
    add('p','Se revisan hasta 20 presentaciones recientes elegibles, 3 índices y 6 archivos adicionales por consulta. Las fichas inferiores describen cada documento por separado. El lector puede omitir frases y anexos.',det);
  }
