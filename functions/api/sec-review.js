@@ -1,4 +1,4 @@
-// Fase 76: lectura documental SEC bajo demanda (compatible con cronologia F63).
+// Fase 77: lectura documental SEC bajo demanda (compatible con cronologia F63).
 // La clasificacion prudente de ofertas y ventas se realiza en index.html.
 // No confirma ejecuciones, no guarda datos ni cambia cartera o reglas del radar.
 const responder=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
@@ -428,6 +428,18 @@ function comisionesPortada(texto, acciones) {
       Math.abs(acciones * porAccion - total) > 0.011) return null;
   return {precio, bruto, porAccion, total, extracto: filas[0][0]};
 }
+function baseFolleto77(texto, clase) {
+  const frase = /to be outstanding after this offering is based on ([\d,]+) shares of (class [a-z] common stock|common stock|ordinary shares) outstanding as of ([A-Z][a-z]+ \d{1,2}, \d{4})/gi;
+  const bases = new Map();
+  for (const m of texto.replace(/\s+/g,' ').matchAll(frase)) {
+    if (m[2].toLowerCase() !== clase || !/^(?:\d{1,3}(?:,\d{3})+|\d+)$/.test(m[1])) continue;
+    const acciones = Number(m[1].replace(/,/g,''));
+    const dia = new Date(m[3]+' UTC');
+    if (!Number.isSafeInteger(acciones) || acciones<=0 || !Number.isFinite(+dia) || dia.toLocaleDateString('en-US',{timeZone:'UTC',month:'long',day:'numeric',year:'numeric'})!==m[3]) continue;
+    bases.set(acciones+'|'+m[3], {acciones,fecha:dia.toISOString().slice(0,10),extracto:m[0]});
+  }
+  return bases.size===1 ? [...bases.values()][0] : null;
+}
 function datos72(t,ficha,info){
  const p=t.slice(0,8500).replace(/\s+/g,' ').replace(/(\d)\s*,\s*(?=\d{3}\b)/g,'$1,');
  const registro=/\b(?:registration|file)\s*(?:no\.?|number)\s*:?\s*(333-\d{4,9})\b/i.exec(p)?.[1]||null;
@@ -497,6 +509,7 @@ export async function onRequestGet({request,env}){
    const info=dilucion71(texto,financiacion69);
    const seguimiento72=datos72(texto,financiacion69,info);
    if (financiacion69.estado === 'precio' && seguimiento72.oferta) {
+     seguimiento72.oferta.baseParticipacion = baseFolleto77(texto, seguimiento72.oferta.clase);
      seguimiento72.oferta.comision = comisionesPortada(texto, seguimiento72.oferta.nuevas);
    }
    if(info.eventos.length&&!seguimiento72.emisiones.length&&financiacion69.estado==='cierre')financiacion69.estado='indicio';
