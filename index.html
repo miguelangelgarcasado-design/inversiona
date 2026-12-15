@@ -137,7 +137,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 72</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 73</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4474,15 +4474,34 @@ function iniciarRadarF40(){
    const fmt=n=>n.toLocaleString('es-ES',{maximumFractionDigits:8});
    const fecha=s=>String(s||'').split('-').reverse().join('/');
    const evidencia=(el,t)=>{if(!t)return;const det=add('details','',el);add('summary','Leer evidencia',det);add('p',t,det)};
+   const declaraciones = new Map();
+   for (const {f,dato} of lecturas.values()) {
+     for (const c of dato.cierres73 || []) {
+       if (!f.date || c.fecha > f.date) continue;
+       const clave = [c.fecha,c.clase,Number(c.millones),Number(c.netoMillones)].join('|');
+       if (!declaraciones.has(clave)) declaraciones.set(clave,{...c,docs:[]});
+       declaraciones.get(clave).docs.push(f);
+     }
+   }
    const faltan=ofertas.filter(o=>!o.evento&&!o.posible?.evento);
    const posible=ofertas.some(o=>o.posible?.evento);
    add('small','SEGUIMIENTO DE FINANCIACIÓN  ·  '+ticker,raiz);
-   add('h3',antiguos?'⚪ Lector pendiente de actualizar':faltan.length?'🟡 Ofertas con cierre por revisar':posible?'🟡 Relación entre folletos por verificar':otros.some(x=>x.tipo==='programa')?'🟡 Programa de ventas por revisar':incompleto?'⚪ Revisión parcial':eventos.length?'Emisiones declaradas en el historial':otros.length?'⚪ Evidencia insuficiente':'Sin emisión identificada en la muestra',raiz);
+   add('h3',antiguos?'⚪ Lector pendiente de actualizar':declaraciones.size?'Cierre declarado por el emisor':faltan.length?'🟡 Ofertas con cierre por revisar':posible?'🟡 Relación entre folletos por verificar':otros.some(x=>x.tipo==='programa')?'🟡 Programa de ventas por revisar':incompleto?'⚪ Revisión parcial':eventos.length?'Emisiones declaradas en el historial':otros.length?'⚪ Evidencia insuficiente':'Sin emisión identificada en la muestra',raiz);
    if(antiguos)add('p','Actualiza functions/api/sec-review.js a la fase 72.',raiz);
    add('div',nota,raiz);
+   if([...lecturas.values()].some(({dato})=>!Array.isArray(dato.cierres73)))add('p','Para leer cierres con cantidades redondeadas, actualiza sec-review.js a la fase 73.',raiz);
    if(incompleto)add('b','Cobertura parcial. Puede faltar información posterior.',raiz);
    add('p','Una emisión anterior no predice otra. Las etiquetas describen la evidencia disponible. No se suman documentos ni se estima una probabilidad.',raiz);
    if(otros.length)add('small',otros.length+' documento(s) con información por revisar. Consulta las fichas inferiores.',raiz);
+   for (const c of declaraciones.values()) {
+     const el = add('article','',raiz);
+     add('b','Cierre declarado · '+fecha(c.fecha),el);
+     add('div',fmt(Number(c.millones))+' millones de acciones · '+c.clase,el);
+     add('div','Ingresos netos declarados · '+fmt(Number(c.netoMillones))+' millones USD',el);
+     add('small','El informe expresa las cifras en millones. El vínculo con cada folleto se revisa por separado.',el);
+     evidencia(el,c.extracto);
+     for (const f of c.docs) fuente(f,el);
+   }
    function hecho(e,el){
      add('b','Emisión declarada · '+fecha(e.fecha),el);
      add('div',fmt(e.nuevas)+' acciones · '+e.clase,el);
@@ -4502,7 +4521,7 @@ function iniciarRadarF40(){
        add('p','Vínculo probable por clase, precio, cantidad y fecha. Verifica los originales.',el);hecho(o.evento,el);
      }else if(o.posible){
        add('p','Posible continuación en otro folleto por registro, clase y proximidad de fechas. Verifica que sea la misma oferta.',el);fuente(o.posible.f,el);
-     }else add('small','Sin cierre vinculado en la muestra. Esto no implica que la oferta siga abierta.',el);
+     }else add('small','Vínculo con un cierre pendiente de verificar para este folleto.',el);
    }
    for(const e of eventos.filter(e=>!e.relacionada))hecho(e,add('article','',raiz));
    const det=add('details','',raiz);add('summary','Cómo se relacionan los documentos',det);
