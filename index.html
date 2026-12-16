@@ -127,6 +127,15 @@
     .r72 article{margin-top:12px;padding:12px 0;border-top:1px solid #467084}
     .r72 summary,.r72 a{padding:7px 0;cursor:pointer;color:#a9d8ff}
     .r72 p{margin:8px 0;color:#d0dbe7}
+
+    /* Fase 85: lectura rápida de la recomendación, apta para móvil. */
+    .f85-decision{border:1px solid #6b95b4;border-radius:12px;padding:13px;margin:6px 0 12px;background:#102e47;color:#edf6ff;line-height:1.5}
+    .f85-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+    .f85-head strong{font-size:1.04rem;color:#fff}
+    .f85-action{font-size:.86rem;font-weight:800;letter-spacing:.02em;border:1px solid #86b5cb;background:#244f68;color:#fff;border-radius:100px;padding:6px 11px}
+    .f85-reason{font-size:.95rem;margin:6px 0 10px!important;color:#e5f1fb!important}
+    .f85-next{border-top:1px solid #55738a;padding-top:9px;margin:8px 0!important;font-size:.95rem;color:#cdf2ed!important}
+    .f85-decision small{display:block;color:#b9ccdc;font-size:.78rem;margin-top:8px}
 </style>
 </head>
 
@@ -137,7 +146,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 84</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 85</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4764,8 +4773,24 @@ function iniciarRadarF40(){
      const hoy = new Date().toLocaleDateString('sv-SE',{timeZone:'America/New_York'});
      const completa = buscado72 && !parcial72 && !pendientes.size && lecturas.size>0;
      const [accion,motivo] = decision78(contexto,activo,regla,completa,hoy);
-     add('h3',accion,vista);
-     add('p',motivo,vista);
+     // Fase 85: conclusión compacta y explicativa; mantiene intacta decision78.
+     const caja85=add('section','',vista);
+     caja85.className='f85-decision';
+     caja85.setAttribute('aria-label','Conclusión bursátil resumida');
+     const titulo85=add('div','',caja85);titulo85.className='f85-head';
+     add('strong','🎯 Qué hacer ahora',titulo85);
+     const accion85=add('span',accion.toUpperCase(),titulo85);
+     accion85.className='f85-action';
+     const mensaje85=add('p',motivo,caja85);mensaje85.className='f85-reason';
+     const paso85= /venta/i.test(accion) ? 'Comprobar el objetivo, los costes y la posición antes de decidir una venta.' :
+       /compra/i.test(accion) && !/esperar/i.test(accion) ? 'Revisar el riesgo de dilución y la documentación pendiente antes de decidir una entrada.' :
+       /mantener/i.test(accion) ? 'Mantener la vigilancia del precio, el objetivo y las comunicaciones SEC.' :
+       'Esperar datos suficientes o una señal de precio válida antes de cambiar la posición.';
+     add('p','Siguiente paso: '+paso85,caja85).className='f85-next';
+     if(!completa || contexto?.confianza?.candidato !== true) {
+       add('small','⚠️ Análisis documental incompleto o sin criba favorable; no se ha verificado toda la información necesaria.',caja85);
+     }
+     add('small','Orientación automática basada en datos disponibles; no es una orden ni asegura resultados.',caja85);
      const cobertura = pendientes.size ? pendientes.size+' documento(s) pendientes de lectura.'
        : completa ? 'Muestra seleccionada revisada.' : buscado72 ? 'Cobertura parcial de los expedientes.' : 'Búsqueda adicional pendiente.';
      add('div','Documentación SEC · '+cobertura,final);
