@@ -137,7 +137,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 79</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 80</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4640,6 +4640,9 @@ function iniciarRadarF40(){
    add('p','Para cifras expresadas en millones se respeta la precisión del informe. Se busca una coincidencia única en ambos sentidos con una oferta con precio de la misma clase presentada entre el día del cierre y los siete días anteriores.',det);
    add('p','Se comparan precios y cantidades exactos de la misma clase para cierres entre 0 y 45 días después de la presentación de una oferta con precio. Si hay varias coincidencias, se separan. Los folletos preliminares solo se sugieren como antecedentes si comparten registro y clase en un plazo de 10 días. Los plazos son filtros de búsqueda. Un mismo registro puede cubrir varias ofertas.',det);
    add('p','Se revisan hasta 20 presentaciones recientes elegibles, 3 índices y 6 archivos adicionales por consulta. Las fichas inferiores describen cada documento por separado. El lector puede omitir frases y anexos.',det);
+   const cierresConFuente = [...declaraciones.values(), ...eventos].filter(c => c.fecha && c.docs?.length);
+   return cierresConFuente.sort((a,b) => b.fecha.localeCompare(a.fecha))[0];
+
  }
  function cuadroFinanciacionSEC(ticker, documentos, add, lugar){
    const panel=add('section','',lugar);
@@ -4690,7 +4693,7 @@ function iniciarRadarF40(){
    }
    function dibujar(){
      cuerpo.replaceChildren();
-     resumen72(lecturas,add,cuerpo,fuente,ticker,nota72,parcial72||pendientes.size>0);
+     const ultimoCierre = resumen72(lecturas,add,cuerpo,fuente,ticker,nota72,parcial72||pendientes.size>0);
      const resumen=add('details','',cuerpo);resumen.className='sec69Resumen';
      const grupos=new Map();
      const cierres=new Map();
@@ -4754,6 +4757,12 @@ function iniciarRadarF40(){
      add('div','Documentación SEC · '+cobertura,final);
      const candidato = contexto?.confianza?.candidato;
      add('div','Criba del Radar · '+(candidato===true?'Superada.':candidato===false?'Pendiente. '+(contexto.confianza.motivo||contexto.confianza.texto||'Revisa los filtros del Radar.'):'Sin resultado disponible.'),final);
+     if (ultimoCierre) {
+       const fecha = ultimoCierre.fecha.split('-').reverse().join('/');
+       add('div','Último cierre identificado en la muestra · '+fecha+'.',final);
+       fuente(ultimoCierre.docs[0],final);
+       if (candidato === false) add('small','Este informe documenta una operación anterior. La criba sigue pendiente por el motivo indicado arriba.',final);
+     }
      if(activo?.titulos>0)add('small','Posición registrada · '+activo.titulos.toLocaleString('es-ES')+' acciones.',final);
    }
    boton.addEventListener('click',async()=>{
