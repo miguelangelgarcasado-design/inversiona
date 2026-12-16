@@ -157,6 +157,11 @@
     .f87-detalle{border-top:1px solid #446780;margin-top:8px;padding-top:6px}
     .f87-detalle summary{cursor:pointer;color:#a8daff;font-size:.82rem;padding:5px 0}
     .f87-detalle small{line-height:1.55}
+
+    /* Fase 88: señales auditables y contraídas de forma predeterminada. */
+    .f88-senales summary{color:#b4eddf;font-weight:650}
+    .f88-lista{padding-left:19px;margin:6px 0 9px;line-height:1.55;font-size:.81rem}
+    .f88-lista li{padding:3px 0;border-bottom:1px solid #33546d}
 </style>
 </head>
 
@@ -167,7 +172,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 87</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 88</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4832,6 +4837,40 @@ function iniciarRadarF40(){
      add('p','Siguiente paso: '+paso85,caja85).className='f85-next';
      // Fase 87: solo los avisos accesorios se contraen. La decisión, el motivo
      // y el siguiente paso siguen visibles, sin cambiar el análisis subyacente.
+     // Fase 88: explicación verificable de señales existentes. No crea datos ni cambia decision78.
+     const senales88=add('details','',caja85);senales88.className='f87-detalle f88-senales';
+     add('summary','📊 Ver señales que explican la decisión',senales88);
+     const lista88=add('ul','',senales88);lista88.className='f88-lista';
+     const fmt88=(v,d=2)=>Number(v).toLocaleString('es-ES',{maximumFractionDigits:d});
+     const numero88=v=>typeof v==='number'&&Number.isFinite(v);
+     const linea88=(titulo,valor)=>add('li',titulo+': '+valor,lista88);
+     if(contexto && numero88(contexto.precio) && contexto.precio>0){
+       const fecha88=/^\d{4}-\d{2}-\d{2}$/.test(contexto.fecha||'')?contexto.fecha:'fecha no verificable';
+       linea88('Precio usado',fmt88(contexto.precio)+' USD · '+fecha88);
+       if(numero88(contexto.sma20))linea88('Media 20 sesiones',fmt88(contexto.sma20)+' USD · cierre '+(contexto.precio>=contexto.sma20?'por encima':'por debajo'));
+       else linea88('Media 20 sesiones','sin dato válido');
+       if(numero88(contexto.sma50))linea88('Media 50 sesiones',fmt88(contexto.sma50)+' USD · cierre '+(contexto.precio>=contexto.sma50?'por encima':'por debajo'));
+       else linea88('Media 50 sesiones','sin dato válido');
+       if(numero88(contexto.rsi))linea88('RSI(14)',fmt88(contexto.rsi,1)+(contexto.rsi<30?' · zona de sobreventa':contexto.rsi>70?' · zona de sobrecompra':' · entre 30 y 70'));
+       else linea88('RSI(14)','sin dato válido');
+       if(numero88(contexto.macd))linea88('MACD (histograma)',fmt88(contexto.macd,4)+(contexto.macd>0?' · positivo':contexto.macd<0?' · negativo':' · neutro'));
+       else linea88('MACD','sin dato válido');
+     } else {
+       linea88('Indicadores técnicos','sin una lectura válida del Radar para este símbolo');
+     }
+     if(numero88(regla?.compra)&&numero88(regla?.venta)&&regla.venta>regla.compra &&
+        (activo?.moneda==='$'||activo?.cotizaUSD===true)){
+       linea88('Niveles configurados','compra '+fmt88(regla.compra)+' USD · venta '+fmt88(regla.venta)+' USD');
+     }else linea88('Niveles configurados','faltan precios comparables en USD');
+     const sec88=contexto?.sec;
+     if(sec88 && numero88(sec88.cobertura)){
+       linea88('Cobertura financiera SEC',sec88.cobertura+'/6 comparaciones; riesgo '+(sec88.titulo||sec88.estado||'sin clasificar'));
+     }else linea88('Cobertura financiera SEC','sin datos comparables verificables');
+     linea88('Documentos de esta revisión',lecturas.size+' leídos'+(completa?' · muestra seleccionada completa':' · revisión parcial'));
+     const oferta88=contexto?.ofertaF53;
+     if(oferta88?.pendiente)linea88('Posible dilución','se detectaron '+oferta88.numero+' formularios de oferta/registro sin ejecutar una comprobación completa de emisiones');
+     else linea88('Posible dilución','no descartada; requiere revisar operaciones, acciones emitidas y documentos posteriores');
+     add('p','Las señales técnicas describen la última muestra disponible; no constituyen una predicción. Noticias, valoración, liquidez futura y confirmación de emisiones no están validadas aquí. La decisión del semáforo sigue la regla anterior y no se recalcula con esta lista.',senales88).className='f86-nota';
      const detalle87=add('details','',caja85);detalle87.className='f87-detalle';
      add('summary','ⓘ Ver advertencias y limitaciones',detalle87);
      if(incompleta86 && tipo86!=='esperar'){
