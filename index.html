@@ -137,7 +137,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 81</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 82</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4122,7 +4122,7 @@ function iniciarRadarF40(){
       x.ofertaF53=controlOfertaF53(x);
       if(x.ofertaF53.pendiente){
         x.confianza.candidato=false;
-        x.confianza.motivo='Formulario reciente de oferta/registro sin verificar ('+x.ofertaF53.numero+'). Requiere revisar emisión efectiva, fechas y posibles solapamientos.';
+        x.confianza.motivo='Revisión de los documentos de oferta o registro.';
       }
     });
     // Fase 65: calidad y actualidad de la evidencia, solo presentación.
@@ -4762,7 +4762,7 @@ function iniciarRadarF40(){
      const formularios = contexto?.documentosF51?.ofertas;
      if (contexto?.ofertaF53?.pendiente && formularios?.length) {
        const detalle = add('details','',final);
-       add('summary','Ver formularios pendientes ('+formularios.length+')',detalle);
+       add('summary','Ver documentos detectados ('+formularios.length+')',detalle);
        for (const f of formularios) {
          const fila = add('article','',detalle);
          fuente({url:f.url,form:f.form,date:f.fecha},fila);
@@ -4776,7 +4776,17 @@ function iniciarRadarF40(){
        const fecha = ultimoCierre.fecha.split('-').reverse().join('/');
        add('div','Último cierre identificado en la muestra · '+fecha+'.',final);
        fuente(ultimoCierre.docs[0],final);
-       if (candidato === false) add('small','Este informe documenta una operación anterior. La criba sigue pendiente por el motivo indicado arriba.',final);
+       if (candidato === false && !contexto?.ofertaF53?.pendiente) add('small','Este informe documenta una operación anterior. La criba sigue pendiente por el motivo indicado arriba.',final);
+     }
+     if (contexto?.ofertaF53?.pendiente && formularios?.length) {
+       add('strong','Qué queda por verificar',final);
+       const soloTasas = formularios.every(f => estadoPorURL.get(f.url) === 'tasas');
+       const revision = soloTasas
+         ? 'El Radar ha detectado anexos de tasas. Localiza el folleto al que pertenecen para identificar la operación.'
+         : ultimoCierre
+           ? 'Contrasta las fechas, la clase y el número de acciones para determinar qué documentos corresponden al cierre declarado y si alguno describe otra operación.'
+           : 'Comprueba qué documentos corresponden a una misma oferta y busca una declaración del emisor con la fecha de cierre y las acciones emitidas.';
+       add('div',revision,final);
      }
      if(activo?.titulos>0)add('small','Posición registrada · '+activo.titulos.toLocaleString('es-ES')+' acciones.',final);
    }
