@@ -136,6 +136,16 @@
     .f85-reason{font-size:.95rem;margin:6px 0 10px!important;color:#e5f1fb!important}
     .f85-next{border-top:1px solid #55738a;padding-top:9px;margin:8px 0!important;font-size:.95rem;color:#cdf2ed!important}
     .f85-decision small{display:block;color:#b9ccdc;font-size:.78rem;margin-top:8px}
+
+    /* Fase 86: semáforo visual sin alterar la lógica de decisión78 ni las reglas. */
+    .f86-semaforo{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 11px}
+    .f86-luz{display:inline-flex;align-items:center;gap:5px;border:1px solid #55738a;border-radius:20px;padding:5px 9px;background:#15334b;color:#b9ccdc;font-size:.76rem;font-weight:650}
+    .f86-luz[data-activa="si"]{background:#294f68;color:white;border-color:#a1c6dc;box-shadow:0 0 0 1px #a1c6dc33}
+    .f86-luz[data-color="comprar"][data-activa="si"]{border-color:#65d6a5}
+    .f86-luz[data-color="esperar"][data-activa="si"]{border-color:#e9c66e}
+    .f86-luz[data-color="mantener"][data-activa="si"]{border-color:#86bfff}
+    .f86-luz[data-color="vender"][data-activa="si"]{border-color:#f0a2a2}
+    .f86-nota{margin:8px 0!important;font-size:.82rem!important;color:#d4e4f0!important}
 </style>
 </head>
 
@@ -146,7 +156,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 85</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 86</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4779,8 +4789,33 @@ function iniciarRadarF40(){
      caja85.setAttribute('aria-label','Conclusión bursátil resumida');
      const titulo85=add('div','',caja85);titulo85.className='f85-head';
      add('strong','🎯 Qué hacer ahora',titulo85);
-     const accion85=add('span',accion.toUpperCase(),titulo85);
+     // Fase 86: se representa la decisión existente, no se recalcula.
+     const accionNormalizada=String(accion||'').toLocaleLowerCase('es-ES');
+     const tipo86=/venta|vender/.test(accionNormalizada)?'vender':
+       /compra|comprar/.test(accionNormalizada)&&!/esperar/.test(accionNormalizada)?'comprar':
+       /mantener/.test(accionNormalizada)?'mantener':'esperar';
+     const incompleta86=!completa || contexto?.confianza?.candidato!==true;
+     // Las expresiones 'valorar compra/venta' son propuestas de revisión, no órdenes.
+     const tituloAccion86=tipo86==='comprar'?'VALORAR COMPRA':
+       tipo86==='vender'?'REVISAR VENTA':
+       tipo86==='mantener'?'MANTENER':accion.toUpperCase();
+     const accion85=add('span',tituloAccion86,titulo85);
      accion85.className='f85-action';
+     const fila86=add('div','',caja85);fila86.className='f86-semaforo';
+     const opciones86=[
+       ['comprar','🟢 Comprar'],['esperar','🟡 Esperar'],
+       ['mantener','🔵 Mantener'],['vender','🔴 Vender']
+     ];
+     for(const [clave,etiqueta] of opciones86){
+       const luz=add('span',etiqueta,fila86);
+       luz.className='f86-luz';
+       luz.dataset.color=clave;
+       luz.dataset.activa=clave===tipo86?'si':'no';
+       if(clave===tipo86)luz.setAttribute('aria-current','true');
+     }
+     if(incompleta86 && tipo86!=='esperar'){
+       add('p','⚠️ La señal indicada requiere comprobación adicional: documentación o criba incompleta.',caja85).className='f86-nota';
+     }
      const mensaje85=add('p',motivo,caja85);mensaje85.className='f85-reason';
      const paso85= /venta/i.test(accion) ? 'Comprobar el objetivo, los costes y la posición antes de decidir una venta.' :
        /compra/i.test(accion) && !/esperar/i.test(accion) ? 'Revisar el riesgo de dilución y la documentación pendiente antes de decidir una entrada.' :
