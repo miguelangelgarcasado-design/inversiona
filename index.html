@@ -162,6 +162,15 @@
     .f88-senales summary{color:#b4eddf;font-weight:650}
     .f88-lista{padding-left:19px;margin:6px 0 9px;line-height:1.55;font-size:.81rem}
     .f88-lista li{padding:3px 0;border-bottom:1px solid #33546d}
+
+    /* Fase 89: índice explicable de evidencias, no probabilidad de rentabilidad. */
+    .f89-resumen{border-top:1px solid #446780;margin:8px 0 0;padding-top:8px}
+    .f89-resumen summary{cursor:pointer;color:#a8e7d4;font-weight:700;font-size:.86rem}
+    .f89-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:7px;margin:9px 0}
+    .f89-metrica{border:1px solid #416984;border-radius:9px;background:#102e47;padding:9px;font-size:.81rem;line-height:1.55}
+    .f89-metrica strong{display:block;color:#f0f8ff}
+    .f89-metrica span{color:#c3d6e5}
+    .f89-resumen p{color:#c4d7e5!important;font-size:.8rem;margin:7px 0!important;line-height:1.5}
 </style>
 </head>
 
@@ -172,7 +181,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 88</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 89</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4837,6 +4846,56 @@ function iniciarRadarF40(){
      add('p','Siguiente paso: '+paso85,caja85).className='f85-next';
      // Fase 87: solo los avisos accesorios se contraen. La decisión, el motivo
      // y el siguiente paso siguen visibles, sin cambiar el análisis subyacente.
+     // Fase 89: puntuación AUDITABLE por dimensiones. No modifica decision78,
+     // no trata los documentos SEC como operaciones ejecutadas y no estima éxito.
+     const resumen89=add('details','',caja85);resumen89.className='f89-resumen';
+     add('summary','🧭 Ver puntuación de respaldo y calidad',resumen89);
+     const grid89=add('div','',resumen89);grid89.className='f89-grid';
+     const valida89=v=>typeof v==='number'&&Number.isFinite(v);
+     const precio89=contexto?.precio;
+     const criterios89=[
+       {ok:valida89(precio89)&&precio89>0&&valida89(contexto?.sma20),
+        favorable:valida89(precio89)&&valida89(contexto?.sma20)&&precio89>=contexto.sma20},
+       {ok:valida89(precio89)&&precio89>0&&valida89(contexto?.sma50),
+        favorable:valida89(precio89)&&valida89(contexto?.sma50)&&precio89>=contexto.sma50},
+       {ok:valida89(contexto?.rsi)&&contexto.rsi>=0&&contexto.rsi<=100,
+        favorable:valida89(contexto?.rsi)&&contexto.rsi>=45&&contexto.rsi<=70},
+       {ok:valida89(contexto?.macd),favorable:valida89(contexto?.macd)&&contexto.macd>0}
+     ];
+     const evaluados89=criterios89.filter(x=>x.ok).length;
+     const favorables89=criterios89.filter(x=>x.ok&&x.favorable).length;
+     const fecha89=typeof contexto?.fecha==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(contexto.fecha)?contexto.fecha:null;
+     const fechaMs89=fecha89?Date.parse(fecha89+'T00:00:00Z'):NaN;
+     const edad89=Number.isFinite(fechaMs89)?Math.floor((Date.now()-fechaMs89)/86400000):null;
+     const reciente89=edad89!==null&&edad89>=0&&edad89<=7;
+     const criba89=contexto?.confianza?.candidato;
+     const sec89=contexto?.sec;
+     const cobertura89=valida89(sec89?.cobertura)?sec89.cobertura:null;
+     const doc89=completa&&criba89===true&&cobertura89!==null&&cobertura89>=6;
+     const metrica89=(titulo,valor,nota)=>{
+       const card=add('div','',grid89);card.className='f89-metrica';
+       add('strong',titulo,card);
+       add('div',valor,card);
+       add('span',nota,card);
+     };
+     metrica89('📈 Técnica',evaluados89?favorables89+'/'+evaluados89+' señales favorables':'Sin valoración',
+       evaluados89+'/4 indicadores disponibles. RSI 45–70 es criterio descriptivo, no señal de compra.');
+     metrica89('🛡️ Riesgo documental',doc89?'Criba y cobertura revisadas':'Pendiente de verificar',
+       'SEC '+(cobertura89===null?'sin cobertura cuantificable':cobertura89+'/6')+
+       ' · '+(completa?'muestra leída':'muestra parcial')+
+       ' · criba '+(criba89===true?'superada':criba89===false?'no superada':'sin resultado')+
+       '. No confirma ausencia de dilución.');
+     const calidad89=[
+       valida89(precio89)&&precio89>0,reciente89,completa
+     ];
+     metrica89('🔎 Calidad de datos',calidad89.filter(Boolean).length+'/3 comprobaciones',
+       'Precio válido · fecha ≤7 días · muestra SEC seleccionada leída. '+
+       (fecha89?'Fecha: '+fecha89+'.':'Fecha no verificable.'));
+     const evalGlobal89=evaluados89===4&&doc89&&calidad89.every(Boolean);
+     add('p',evalGlobal89?
+       'Cobertura suficiente para comparar estas tres dimensiones; NO es una probabilidad de acertar ni una orden de inversión.':
+       'Puntuación global no disponible: faltan señales, actualización o comprobaciones documentales. No se asigna un porcentaje de éxito.',resumen89);
+     add('p','Se utilizan únicamente los valores presentes en esta consulta. La lectura SEC no garantiza que estén incluidas todas las comunicaciones y operaciones. La decisión superior continúa calculándose con la lógica anterior.',resumen89);
      // Fase 88: explicación verificable de señales existentes. No crea datos ni cambia decision78.
      const senales88=add('details','',caja85);senales88.className='f87-detalle f88-senales';
      add('summary','📊 Ver señales que explican la decisión',senales88);
