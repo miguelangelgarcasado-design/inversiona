@@ -193,6 +193,14 @@
     .f92-auditoria p{margin:6px 0;font-size:.88rem}
     .f92-auditoria small{display:block;color:#d4ddeb;margin-top:8px}
     .f92-antigua{border-left:3px solid #f1bf69;padding-left:9px;margin:7px 0}
+
+    /* Fase 93: selección transparente de cifras SEC sin crear ratios ficticios. */
+    .f93-panel{border:1px solid #6c99ad;border-radius:12px;padding:12px;margin:12px 0;background:#112c42;line-height:1.55}
+    .f93-panel strong{color:#d8f6ea}
+    .f93-panel p{margin:7px 0;color:#d4e4f0}
+    .f93-panel ul{padding-left:20px;margin:6px 0}
+    .f93-panel li{padding:7px 0;border-bottom:1px solid #395c72}
+    .f93-panel small{display:block;color:#a8c6d9}
 </style>
 </head>
 
@@ -203,7 +211,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 92</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 93</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -5266,6 +5274,51 @@ function iniciarRadarF40(){
        add('p','Todas las fechas contables reconocidas coinciden ('+new Date(unica92[0]).toISOString().slice(0,10)+'), pero esto NO confirma misma duración, perímetro, concepto XBRL ni unidad. No se calculan ratios automáticamente.',auditoria92);
      }
      add('small','Las fechas de presentación SEC NO sustituyen el fin del período. Solo la sección inferior «Comparación financiera entre períodos equivalentes» usa pares XBRL previamente validados y con control de vigencia.',auditoria92);
+     // Fase 93: priorizar por fecha CONTABLE y, a igualdad de fecha,
+     // presentación más reciente. No mezclar flujos con saldos ni unidades.
+     const seleccion93=add('div','',lugar);
+     seleccion93.className='f93-panel';
+     add('strong','📚 Cifras seleccionadas y comparabilidad · Fase 93',seleccion93);
+     const grupos93=[
+       {key:'efectivo',name:'Efectivo sin restringir',re:/^efectivo y equivalentes$/i,kind:'saldo'},
+       {key:'efectivoRestringido',name:'Efectivo incluido restringido',re:/efectivo.*(incluyendo|restringido)/i,kind:'saldo'},
+       {key:'deuda',name:'Deuda a largo plazo',re:/deuda a largo plazo/i,kind:'saldo'},
+       {key:'ingresos',name:'Ingresos',re:/^ingresos/i,kind:'flujo'},
+       {key:'resultado',name:'Resultado neto',re:/beneficio o p[eé]rdida neta/i,kind:'flujo'},
+       {key:'acciones',name:'Acciones en circulación',re:/acciones ordinarias en circulaci[oó]n/i,kind:'saldo'}
+     ];
+     const actual93=[];
+     const lista93=add('ul','',seleccion93);
+     for(const g of grupos93){
+       const opciones=financieros.filter(f=>g.re.test(String(f?.label||''))&&
+         fechaValida92(f?.end)!==null&&Number.isFinite(Number(f?.value))&&
+         String(f?.unit||'').trim()!=='');
+       opciones.sort((a,b)=>fechaValida92(b.end)-fechaValida92(a.end)||
+         (fechaValida92(b.filed)||0)-(fechaValida92(a.filed)||0));
+       const ultimo=opciones[0]||null;
+       if(!ultimo){
+         add('li',g.name+': NO DISPONIBLE / sin cifra con fecha y unidad verificables.',lista93);
+         continue;
+       }
+       const fecha=fechaValida92(ultimo.end);
+       const vieja=masReciente92!==null&&masReciente92-fecha>120*86400000;
+       const clasificacion=vieja?'⚠️ NO COMPARABLE: período antiguo':'Fecha identificada (no implica comparabilidad)';
+       const li=add('li',g.name+': '+Number(ultimo.value).toLocaleString('es-ES')+
+         ' '+String(ultimo.unit)+' · '+ultimo.end+' · '+clasificacion,lista93);
+       add('small','Tipo: '+g.kind+' · presentado '+String(ultimo.filed||'sin fecha')+
+         ' · '+String(ultimo.form||'formulario desconocido')+
+         '. Selección entre '+opciones.length+' dato(s) disponibles.',li);
+       actual93.push({key:g.key,kind:g.kind,end:ultimo.end,unit:String(ultimo.unit),vieja});
+     }
+     const efectivo93=actual93.find(z=>z.key==='efectivo');
+     const deuda93=actual93.find(z=>z.key==='deuda');
+     const saldoPar93=!!efectivo93&&!!deuda93&&!efectivo93.vieja&&!deuda93.vieja&&
+       efectivo93.end===deuda93.end&&efectivo93.unit===deuda93.unit;
+     add('p',saldoPar93?
+       '✅ Efectivo y deuda seleccionados comparten fecha y unidad. Aun así no se calcula deuda/efectivo: antes debe validarse el perímetro, el concepto XBRL y la cobertura completa.':
+       '⚠️ Deuda/efectivo: NO COMPARABLE con la muestra recibida (fechas o unidades incompatibles, falta de datos o antigüedad).',seleccion93);
+     add('p','Ingresos y resultados son FLUJOS: una fecha final coincidente NO acredita igual inicio o duración. Márgenes y rentabilidad: NO COMPARABLES aquí sin inicio, duración, unidad y concepto XBRL verificados.',seleccion93);
+     add('small','Se elige solo la cifra más reciente de cada categoría reconocida en esta respuesta SEC. No implica que sea el último dato publicado ni una revisión financiera completa. No cambia decisiones, puntuaciones ni cartera.',seleccion93);
      const ul=add('ul','');
      financieros.forEach(f=>{
        const n=fechaValida92(f?.end);
