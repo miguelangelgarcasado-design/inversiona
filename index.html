@@ -146,6 +146,17 @@
     .f86-luz[data-color="mantener"][data-activa="si"]{border-color:#86bfff}
     .f86-luz[data-color="vender"][data-activa="si"]{border-color:#f0a2a2}
     .f86-nota{margin:8px 0!important;font-size:.82rem!important;color:#d4e4f0!important}
+
+    /* Fase 87: resumen móvil con alertas consultables bajo demanda. */
+    .f85-decision{padding:10px 12px}
+    .f85-head{gap:7px;margin-bottom:5px}
+    .f86-semaforo{margin:6px 0 7px;gap:5px}
+    .f86-luz{padding:4px 8px;font-size:.73rem}
+    .f85-reason{font-size:.89rem;margin:5px 0!important}
+    .f85-next{font-size:.89rem;margin:6px 0!important;padding-top:7px}
+    .f87-detalle{border-top:1px solid #446780;margin-top:8px;padding-top:6px}
+    .f87-detalle summary{cursor:pointer;color:#a8daff;font-size:.82rem;padding:5px 0}
+    .f87-detalle small{line-height:1.55}
 </style>
 </head>
 
@@ -156,7 +167,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 86</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 87</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4813,19 +4824,23 @@ function iniciarRadarF40(){
        luz.dataset.activa=clave===tipo86?'si':'no';
        if(clave===tipo86)luz.setAttribute('aria-current','true');
      }
-     if(incompleta86 && tipo86!=='esperar'){
-       add('p','⚠️ La señal indicada requiere comprobación adicional: documentación o criba incompleta.',caja85).className='f86-nota';
-     }
      const mensaje85=add('p',motivo,caja85);mensaje85.className='f85-reason';
      const paso85= /venta/i.test(accion) ? 'Comprobar el objetivo, los costes y la posición antes de decidir una venta.' :
        /compra/i.test(accion) && !/esperar/i.test(accion) ? 'Revisar el riesgo de dilución y la documentación pendiente antes de decidir una entrada.' :
        /mantener/i.test(accion) ? 'Mantener la vigilancia del precio, el objetivo y las comunicaciones SEC.' :
        'Esperar datos suficientes o una señal de precio válida antes de cambiar la posición.';
      add('p','Siguiente paso: '+paso85,caja85).className='f85-next';
-     if(!completa || contexto?.confianza?.candidato !== true) {
-       add('small','⚠️ Análisis documental incompleto o sin criba favorable; no se ha verificado toda la información necesaria.',caja85);
+     // Fase 87: solo los avisos accesorios se contraen. La decisión, el motivo
+     // y el siguiente paso siguen visibles, sin cambiar el análisis subyacente.
+     const detalle87=add('details','',caja85);detalle87.className='f87-detalle';
+     add('summary','ⓘ Ver advertencias y limitaciones',detalle87);
+     if(incompleta86 && tipo86!=='esperar'){
+       add('p','⚠️ La señal indicada requiere comprobación adicional: documentación o criba incompleta.',detalle87).className='f86-nota';
      }
-     add('small','Orientación automática basada en datos disponibles; no es una orden ni asegura resultados.',caja85);
+     if(!completa || contexto?.confianza?.candidato !== true) {
+       add('small','⚠️ Análisis documental incompleto o sin criba favorable; no se ha verificado toda la información necesaria.',detalle87);
+     }
+     add('small','Orientación automática basada en datos disponibles; no es una orden ni asegura resultados.',detalle87);
      const cobertura = pendientes.size ? pendientes.size+' documento(s) pendientes de lectura.'
        : completa ? 'Muestra seleccionada revisada.' : buscado72 ? 'Cobertura parcial de los expedientes.' : 'Búsqueda adicional pendiente.';
      add('div','Documentación SEC · '+cobertura,final);
