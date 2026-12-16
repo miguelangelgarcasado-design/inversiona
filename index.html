@@ -137,7 +137,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 83</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 84</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4554,15 +4554,15 @@ function iniciarRadarF40(){
    if (!(x?.precio > 0 && Number.isFinite(x.precio) && dias >= 0 && dias <= 4))
      return ['Esperar', 'Actualiza el Radar para disponer de un cierre de los últimos cuatro días.'];
    const usd = n => n.toLocaleString('es-ES', {minimumFractionDigits:2, maximumFractionDigits:n > 0 && n < 0.01 ? 8 : 2})+' USD';
-   const cierre = 'Último cierre · '+usd(x.precio)+' ('+x.fecha+'). ';
+   const cierre = 'Último cierre · '+usd(x.precio)+' · '+x.fecha.split('-').reverse().join('/')+'. ';
    if (!(activo?.moneda==='$' || activo?.cotizaUSD===true) ||
        !(Number.isFinite(regla?.compra) && Number.isFinite(regla?.venta) && regla.venta>regla.compra && regla.compra>0))
      return ['Esperar', cierre+'Faltan niveles de compra y venta comparables en USD.'];
-   const niveles = 'Compra de referencia · '+usd(regla.compra)+'. Objetivo de venta · '+usd(regla.venta)+'.';
+   const niveles = 'Compra '+usd(regla.compra)+' · Objetivo '+usd(regla.venta)+'.';
    if (posicion && x.precio >= regla.venta) return ['Valorar venta parcial', cierre+'El cierre alcanza tu objetivo. '+niveles];
    const encima = x.precio > regla.compra;
-   const precio = encima ? 'El cierre está '+usd(x.precio-regla.compra)+' por encima de tu referencia de compra.' : 'El cierre está en tu zona de compra.';
-   const motivo = cierre+precio+' '+niveles;
+   const precio = encima ? usd(x.precio-regla.compra)+' por encima de tu compra de '+usd(regla.compra)+'.' : 'En tu zona de compra de '+usd(regla.compra)+'.';
+   const motivo = cierre+precio;
    if (!completa || x.confianza?.candidato!==true) return [espera,motivo];
    if (encima) return [posicion?'Mantener':espera,motivo];
    if (/no (?:ampliar|promediar|comprar)/i.test(regla.accion||'')) return [espera,motivo+' Tu regla pide prudencia antes de ampliar.'];
@@ -4694,16 +4694,26 @@ function iniciarRadarF40(){
      a.href=f.url;a.target='_blank';a.rel='noopener noreferrer';
      a.style.cssText='display:block;color:#9ddcff';
    }
+   let detalleSEC;
    function dibujar(){
+     const abierto = detalleSEC?.open === true;
      cuerpo.replaceChildren();
-     const {ultimoCierre, folleto, preliminares} = resumen72(lecturas,add,cuerpo,fuente,ticker,nota72,parcial72||pendientes.size>0);
-     const resumen=add('details','',cuerpo);resumen.className='sec69Resumen';
+     const tarjetaDecision = add('section','',cuerpo);
+     tarjetaDecision.className='r72';
+     const vista = add('div','',tarjetaDecision);
+     detalleSEC = add('details','',tarjetaDecision);
+     detalleSEC.open = abierto;
+     add('summary','Ver detalle SEC',detalleSEC);
+     const final = add('div','',detalleSEC);
+     const informe = add('div','',detalleSEC);
+     const {ultimoCierre, folleto, preliminares} = resumen72(lecturas,add,informe,fuente,ticker,nota72,parcial72||pendientes.size>0);
+     const resumen=add('details','',informe);resumen.className='sec69Resumen';
      const grupos=new Map();
      const estadoPorURL=new Map();
      const cierres=new Map();
      const resto=[];
      for(const {f,dato} of lecturas.values()){
-       const tarjeta=ficha68(dato,f,add,cuerpo);
+       const tarjeta=ficha68(dato,f,add,informe);
        fuente(f,tarjeta);
        const k=tarjeta.estado69;
        estadoPorURL.set(f.url,k);
@@ -4727,9 +4737,9 @@ function iniciarRadarF40(){
      const nombres={preliminar:'Oferta preliminar',precio:'Precio publicado',definitivo:'Folleto definitivo',folleto:'Folleto por verificar',programa:'Programa de ventas',cierre:'Mención de cierre o venta',tasas:'Anexo de tasas',reventa:'Posible reventa',indicio:'Indicios por revisar',sin:'Sin indicios en el texto',insuficiente:'Texto insuficiente',pendiente:'Servidor pendiente de actualizar'};
      for(const [k,n] of grupos)add('div',n+' · '+(nombres[k]||'Por revisar'),resumen);
      add('p','Se cuentan documentos. Una operación puede aparecer varias veces. El color indica la evidencia de cada documento, sin predecir futuras emisiones. No sumes importes ni porcentajes entre fichas. Se muestran hasta cinco emisiones fechadas por documento.',resumen);
-     if(cierres.size||resto.length)add('h4','Otras referencias del texto · pueden repetirse',cuerpo);
+     if(cierres.size||resto.length)add('h4','Otras referencias del texto · pueden repetirse',informe);
      for(const {c,fuentes} of cierres.values()){
-       const fila=add('article','',cuerpo);
+       const fila=add('article','',informe);
        add('strong','Oferta directa cerrada',fila);
        const fecha=new Date(c.fecha+' UTC');
        add('div','Cierre declarado · '+(Number.isNaN(+fecha)?c.fecha:fecha.toLocaleDateString('es-ES',{timeZone:'UTC'})),fila);
@@ -4741,7 +4751,7 @@ function iniciarRadarF40(){
        for(const f of fuentes.values())fuente(f,fila);
      }
      for(const r of resto){
-       const fila=add('article','',cuerpo);
+       const fila=add('article','',informe);
        fila.style.marginTop='12px';
        add('strong',r.titulo,fila);
        if(r.valor)add('div',r.valor,fila);
@@ -4754,13 +4764,16 @@ function iniciarRadarF40(){
      const hoy = new Date().toLocaleDateString('sv-SE',{timeZone:'America/New_York'});
      const completa = buscado72 && !parcial72 && !pendientes.size && lecturas.size>0;
      const [accion,motivo] = decision78(contexto,activo,regla,completa,hoy);
-     const final = add('section','',cuerpo); final.className='r72';
-     add('b','Conclusión · '+accion,final);
-     add('p',motivo,final);
+     add('h3',accion,vista);
+     add('p',motivo,vista);
      const cobertura = pendientes.size ? pendientes.size+' documento(s) pendientes de lectura.'
        : completa ? 'Muestra seleccionada revisada.' : buscado72 ? 'Cobertura parcial de los expedientes.' : 'Búsqueda adicional pendiente.';
      add('div','Documentación SEC · '+cobertura,final);
      const candidato = contexto?.confianza?.candidato;
+     const estadoCriba = candidato === true ? 'superada' : candidato === false ? 'pendiente' : 'sin resultado';
+     add('small',(completa ? 'Muestra revisada' : 'Revisión parcial')+' · Criba '+estadoCriba,vista);
+     if (Number.isFinite(regla?.venta) && regla.venta>0 && (activo?.moneda==='$' || activo?.cotizaUSD===true))
+       add('div','Objetivo de venta · '+regla.venta.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:regla.venta<0.01?8:2})+' USD',final);
      add('div','Criba del Radar · '+(candidato===true?'Superada.':candidato===false?'Pendiente. '+(contexto.confianza.motivo||contexto.confianza.texto||'Revisa los filtros del Radar.'):'Sin resultado disponible.'),final);
      const formularios = contexto?.documentosF51?.ofertas;
      if (contexto?.ofertaF53?.pendiente && formularios?.length) {
