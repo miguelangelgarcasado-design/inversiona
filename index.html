@@ -201,6 +201,13 @@
     .f93-panel ul{padding-left:20px;margin:6px 0}
     .f93-panel li{padding:7px 0;border-bottom:1px solid #395c72}
     .f93-panel small{display:block;color:#a8c6d9}
+
+    /* Fase 94: evaluación fundamental con controles explícitos de evidencia. */
+    .f94-panel{border:1px solid #5f91a8;border-radius:12px;padding:13px;margin:12px 0;background:#112c42;line-height:1.55}
+    .f94-panel summary{cursor:pointer;font-weight:700;color:#d0f0e2}
+    .f94-panel ul{padding-left:20px;margin:10px 0}
+    .f94-panel li{padding:7px 0;border-bottom:1px solid #38586d}
+    .f94-panel small{display:block;color:#aac6d7;margin-top:8px}
 </style>
 </head>
 
@@ -211,7 +218,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 93</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 94</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -5319,6 +5326,65 @@ function iniciarRadarF40(){
        '⚠️ Deuda/efectivo: NO COMPARABLE con la muestra recibida (fechas o unidades incompatibles, falta de datos o antigüedad).',seleccion93);
      add('p','Ingresos y resultados son FLUJOS: una fecha final coincidente NO acredita igual inicio o duración. Márgenes y rentabilidad: NO COMPARABLES aquí sin inicio, duración, unidad y concepto XBRL verificados.',seleccion93);
      add('small','Se elige solo la cifra más reciente de cada categoría reconocida en esta respuesta SEC. No implica que sea el último dato publicado ni una revisión financiera completa. No cambia decisiones, puntuaciones ni cartera.',seleccion93);
+     // Fase 94: análisis fundamental limitado a evidencia disponible.
+     // Nunca estima consumo de caja, runway, solvencia ni dilución con
+     // conceptos aislados o períodos de duración desconocida.
+     const fundamental94=add('details','',lugar);
+     fundamental94.className='f94-panel';
+     add('summary','🛡️ Diagnóstico fundamental y datos pendientes · Fase 94',fundamental94);
+     const items94=add('ul','',fundamental94);
+     const elegir94=clave=>{
+       const grupo=grupos93.find(g=>g.key===clave);
+       if(!grupo)return null;
+       const candidatos=financieros.filter(f=>grupo.re.test(String(f?.label||''))&&
+         fechaValida92(f?.end)!==null&&Number.isFinite(Number(f?.value))&&
+         String(f?.unit||'').trim()!=='');
+       candidatos.sort((a,b)=>fechaValida92(b.end)-fechaValida92(a.end)||
+         (fechaValida92(b.filed)||0)-(fechaValida92(a.filed)||0));
+       const dato=candidatos[0]||null;
+       if(!dato)return null;
+       const fecha=fechaValida92(dato.end);
+       return {dato,antiguo:masReciente92===null||masReciente92-fecha>120*86400000};
+     };
+     const caja94=elegir94('efectivo');
+     const beneficio94=elegir94('resultado');
+     const ingreso94=elegir94('ingresos');
+     const deuda94=elegir94('deuda');
+     const fmt94=o=>Number(o.dato.value).toLocaleString('es-ES')+' '+o.dato.unit+
+       ' (período '+o.dato.end+')';
+     const cajaFiable94=caja94&&!caja94.antiguo&&String(caja94.dato.unit).toUpperCase()==='USD';
+     add('li',cajaFiable94?
+       '💧 Liquidez: efectivo reportado '+fmt94(caja94)+
+       '. Es un saldo contable; no confirma que esté íntegramente disponible ni la liquidez futura.':
+       '💧 Liquidez: SIN CONCLUSIÓN. Falta saldo de efectivo en USD con fecha contable reciente en esta muestra.',items94);
+     add('li',beneficio94&&!beneficio94.antiguo?
+       '📉 Resultado neto reportado: '+fmt94(beneficio94)+
+       '. No equivale al flujo de caja operativo ni acredita el consumo de efectivo.':
+       '📉 Resultado y consumo: sin resultado neto reciente verificable en esta muestra. El consumo de efectivo no se puede estimar.',items94);
+     add('li',ingreso94&&!ingreso94.antiguo?
+       '📊 Ingresos reportados: '+fmt94(ingreso94)+
+       '. No se calcula margen sin duración y base comparables.':
+       '📊 Ingresos: cifra reciente no disponible o no verificable; márgenes NO calculables.',items94);
+     const deudaComparable94=cajaFiable94&&deuda94&&!deuda94.antiguo&&
+       deuda94.dato.end===caja94.dato.end&&deuda94.dato.unit===caja94.dato.unit;
+     add('li',deudaComparable94?
+       '🏦 Deuda: saldo seleccionado '+fmt94(deuda94)+
+       ' con fecha y moneda coincidentes con efectivo. Faltan validar perímetro, vencimientos y deuda total; solvencia NO evaluada.':
+       '🏦 Deuda/efectivo: NO COMPARABLE. No hay un par de saldos recientes de la misma fecha y moneda debidamente identificado.',items94);
+     add('li','⏳ Consumo de caja y meses de autonomía: NO CALCULABLES. '+
+       'Se necesitan flujos operativos y, en su caso, de inversión, con inicio, fin y duración verificados; '+
+       'no se debe dividir el efectivo entre pérdidas contables.',items94);
+     add('li','🧾 Financiación y dilución: PENDIENTE DE VERIFICAR. '+
+       'Revisar operaciones ejecutadas, anexos, acciones diluidas y cambios de capital en documentos SEC completos. '+
+       'La ausencia de hallazgos en una muestra no demuestra riesgo bajo.',items94);
+     const pendientes94=[
+       !cajaFiable94?'saldo de efectivo actual y verificable':null,
+       !deudaComparable94?'deuda actual, vencimientos y perímetro':null,
+       'flujo operativo e inversión de períodos homogéneos',
+       'ofertas, emisiones y acciones diluidas confirmadas'
+     ].filter(Boolean);
+     add('small','Pendientes para el análisis fundamental: '+pendientes94.join('; ')+
+       '. Este diagnóstico es descriptivo y no modifica el semáforo, ni autoriza compras o ventas.',fundamental94);
      const ul=add('ul','');
      financieros.forEach(f=>{
        const n=fechaValida92(f?.end);
