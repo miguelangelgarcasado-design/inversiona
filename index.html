@@ -137,7 +137,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 82</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 83</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4641,7 +4641,10 @@ function iniciarRadarF40(){
    add('p','Se comparan precios y cantidades exactos de la misma clase para cierres entre 0 y 45 días después de la presentación de una oferta con precio. Si hay varias coincidencias, se separan. Los folletos preliminares solo se sugieren como antecedentes si comparten registro y clase en un plazo de 10 días. Los plazos son filtros de búsqueda. Un mismo registro puede cubrir varias ofertas.',det);
    add('p','Se revisan hasta 20 presentaciones recientes elegibles, 3 índices y 6 archivos adicionales por consulta. Las fichas inferiores describen cada documento por separado. El lector puede omitir frases y anexos.',det);
    const cierresConFuente = [...declaraciones.values(), ...eventos].filter(c => c.fecha && c.docs?.length);
-   return cierresConFuente.sort((a,b) => b.fecha.localeCompare(a.fecha))[0];
+   const ultimoCierre = cierresConFuente.sort((a,b) => b.fecha.localeCompare(a.fecha))[0];
+   const folleto = ultimoCierre && (ultimoCierre.folletoProbable || ofertas.find(o => o.evento === ultimoCierre));
+   const preliminares = folleto ? ofertas.filter(o => o.posible === folleto).map(o => o.f.url) : [];
+   return {ultimoCierre, folleto, preliminares};
 
  }
  function cuadroFinanciacionSEC(ticker, documentos, add, lugar){
@@ -4693,7 +4696,7 @@ function iniciarRadarF40(){
    }
    function dibujar(){
      cuerpo.replaceChildren();
-     const ultimoCierre = resumen72(lecturas,add,cuerpo,fuente,ticker,nota72,parcial72||pendientes.size>0);
+     const {ultimoCierre, folleto, preliminares} = resumen72(lecturas,add,cuerpo,fuente,ticker,nota72,parcial72||pendientes.size>0);
      const resumen=add('details','',cuerpo);resumen.className='sec69Resumen';
      const grupos=new Map();
      const estadoPorURL=new Map();
@@ -4770,12 +4773,23 @@ function iniciarRadarF40(){
          if (archivo) add('div',archivo,fila);
          const clasificacion = nombres[estadoPorURL.get(f.url)];
          add('small',clasificacion ? 'Lectura del documento · '+clasificacion : 'Sin clasificación disponible para este archivo.',fila);
+         if (preliminares.includes(f.url)) add('small','Posible antecedente del folleto vinculado al cierre. Coinciden el registro y la clase de acción, y las fechas son compatibles.',fila);
+
        }
      }
      if (ultimoCierre) {
        const fecha = ultimoCierre.fecha.split('-').reverse().join('/');
        add('div','Último cierre identificado en la muestra · '+fecha+'.',final);
        fuente(ultimoCierre.docs[0],final);
+       if (folleto) {
+         add('strong','Folleto probablemente vinculado al cierre',final);
+         const ofrecidas = folleto.nuevas.toLocaleString('es-ES');
+         const cantidad = ultimoCierre.folletoProbable
+           ? ofrecidas+' acciones ofrecidas encajan, por redondeo, con los '+String(ultimoCierre.millones).replace('.',',')+' millones declarados.'
+           : 'Coinciden las '+ofrecidas+' acciones y el precio por acción.';
+         add('div',cantidad+' La clase de acción coincide y las fechas son compatibles.',final);
+         fuente(folleto.f,final);
+       }
        if (candidato === false && !contexto?.ofertaF53?.pendiente) add('small','Este informe documenta una operación anterior. La criba sigue pendiente por el motivo indicado arriba.',final);
      }
      if (contexto?.ofertaF53?.pendiente && formularios?.length) {
@@ -4786,7 +4800,10 @@ function iniciarRadarF40(){
          : ultimoCierre
            ? 'Contrasta las fechas, la clase y el número de acciones para determinar qué documentos corresponden al cierre declarado y si alguno describe otra operación.'
            : 'Comprueba qué documentos corresponden a una misma oferta y busca una declaración del emisor con la fecha de cierre y las acciones emitidas.';
-       add('div',revision,final);
+       const contraste = folleto && !soloTasas
+         ? 'Comprueba en los originales qué documentos detectados pertenecen a la oferta de ese folleto y si alguno corresponde a otra operación.'
+         : revision;
+       add('div',contraste,final);
      }
      if(activo?.titulos>0)add('small','Posición registrada · '+activo.titulos.toLocaleString('es-ES')+' acciones.',final);
    }
