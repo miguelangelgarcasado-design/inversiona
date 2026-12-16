@@ -137,7 +137,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 78</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 79</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4553,7 +4553,7 @@ function iniciarRadarF40(){
    const dias = (Date.parse(hoy) - Date.parse(x?.fecha)) / 86400000;
    if (!(x?.precio > 0 && Number.isFinite(x.precio) && dias >= 0 && dias <= 4))
      return ['Esperar', 'Actualiza el Radar para disponer de un cierre de los últimos cuatro días.'];
-   const usd = n => n.toLocaleString('es-ES', {minimumFractionDigits:2, maximumFractionDigits:8})+' USD';
+   const usd = n => n.toLocaleString('es-ES', {minimumFractionDigits:2, maximumFractionDigits:n > 0 && n < 0.01 ? 8 : 2})+' USD';
    const cierre = 'Último cierre · '+usd(x.precio)+' ('+x.fecha+'). ';
    if (!(activo?.moneda==='$' || activo?.cotizaUSD===true) ||
        !(Number.isFinite(regla?.compra) && Number.isFinite(regla?.venta) && regla.venta>regla.compra && regla.compra>0))
