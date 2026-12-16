@@ -216,6 +216,13 @@
     .f95-prioridades li{padding:9px 0;border-bottom:1px solid #395c72}
     .f95-prioridades li b{display:block;color:#f0f7ff}
     .f95-prioridades small{display:block;color:#acc9da;margin-top:8px}
+
+    /* Fase 96: resumen práctico visible; detalle histórico bajo demanda. */
+    .f96-resumen{border-top:1px solid #50758e;margin-top:8px;padding:8px 0 3px}
+    .f96-resumen p{margin:5px 0 8px!important;font-size:.86rem;color:#d9edf5;line-height:1.55}
+    .f96-ampliacion{border-top:1px solid #365a72;margin:5px 0 8px;padding-top:6px}
+    .f96-ampliacion summary{cursor:pointer;color:#a6d9f4;font-size:.82rem;padding:4px 0}
+    .f96-ampliacion p{font-size:.82rem;line-height:1.5;margin:6px 0}
 </style>
 </head>
 
@@ -226,7 +233,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 95</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 96</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4883,12 +4890,38 @@ function iniciarRadarF40(){
        luz.dataset.activa=clave===tipo86?'si':'no';
        if(clave===tipo86)luz.setAttribute('aria-current','true');
      }
-     const mensaje85=add('p',motivo,caja85);mensaje85.className='f85-reason';
+     // Fase 96: un único resumen práctico con datos de esta lectura.
+     // No recalcula decision78, no infiere ausencia de dilución ni crea órdenes.
+     const numero96=v=>typeof v==='number'&&Number.isFinite(v);
+     const precio96=contexto?.precio;
+     const comparables96=numero96(precio96)&&precio96>0;
+     const bajo20_96=comparables96&&numero96(contexto?.sma20)&&precio96<contexto.sma20;
+     const bajo50_96=comparables96&&numero96(contexto?.sma50)&&precio96<contexto.sma50;
+     const debilidad96=bajo20_96&&bajo50_96?'Cierre por debajo de las medias de 20 y 50 sesiones':
+       bajo20_96?'Cierre por debajo de la media de 20 sesiones':
+       bajo50_96?'Cierre por debajo de la media de 50 sesiones':
+       'Tendencia no confirmada con ambas medias';
+     const riesgoPendiente96=!completa||contexto?.confianza?.candidato!==true;
+     const motivo96=(comparables96?debilidad96:'Precio actual sin verificar')+
+       (riesgoPendiente96?'; revisión SEC/financiación pendiente.':'; vigilar nuevas comunicaciones SEC.');
+     const antes96=tipo86==='vender'?'Revisar objetivo, costes y títulos en cartera antes de una venta.':
+       tipo86==='mantener'?'Comprobar riesgo de financiación y niveles de salida.':
+       'Comprobar dilución, flujo de caja operativo y precio de entrada antes de ampliar.';
+     const revision96='Repetir tras una señal técnica nueva o una comunicación SEC relevante.';
+     const resumen96=add('section','',caja85);resumen96.className='f96-resumen';
+     resumen96.setAttribute('aria-label','Conclusión práctica de inversión');
+     add('p','📌 Motivo: '+motivo96,resumen96);
+     add('p','🛡️ Antes de actuar: '+antes96,resumen96);
+     add('p','🔄 Próxima revisión: '+revision96,resumen96);
+     const ampliacion96=add('details','',caja85);ampliacion96.className='f96-ampliacion';
+     add('summary','ⓘ Ver explicación original de la recomendación',ampliacion96);
+     add('p',motivo,ampliacion96);
      const paso85= /venta/i.test(accion) ? 'Comprobar el objetivo, los costes y la posición antes de decidir una venta.' :
        /compra/i.test(accion) && !/esperar/i.test(accion) ? 'Revisar el riesgo de dilución y la documentación pendiente antes de decidir una entrada.' :
        /mantener/i.test(accion) ? 'Mantener la vigilancia del precio, el objetivo y las comunicaciones SEC.' :
        'Esperar datos suficientes o una señal de precio válida antes de cambiar la posición.';
-     add('p','Siguiente paso: '+paso85,caja85).className='f85-next';
+     add('p','Siguiente paso de la lógica anterior: '+paso85,ampliacion96);
+     add('small','Resumen orientativo, no orden de compra o venta. Las comprobaciones documentales parciales no descartan riesgo.',ampliacion96);
      // Fase 87: solo los avisos accesorios se contraen. La decisión, el motivo
      // y el siguiente paso siguen visibles, sin cambiar el análisis subyacente.
      // Fase 89: puntuación AUDITABLE por dimensiones. No modifica decision78,
