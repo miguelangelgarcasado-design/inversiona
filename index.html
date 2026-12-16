@@ -137,7 +137,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 80</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 81</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4696,12 +4696,14 @@ function iniciarRadarF40(){
      const ultimoCierre = resumen72(lecturas,add,cuerpo,fuente,ticker,nota72,parcial72||pendientes.size>0);
      const resumen=add('details','',cuerpo);resumen.className='sec69Resumen';
      const grupos=new Map();
+     const estadoPorURL=new Map();
      const cierres=new Map();
      const resto=[];
      for(const {f,dato} of lecturas.values()){
        const tarjeta=ficha68(dato,f,add,cuerpo);
        fuente(f,tarjeta);
        const k=tarjeta.estado69;
+       estadoPorURL.set(f.url,k);
        grupos.set(k,(grupos.get(k)||0)+1);
        if(k==='tasas'||k==='pendiente')continue;
        for(const c of dato.cierresDeclarados){
@@ -4757,6 +4759,19 @@ function iniciarRadarF40(){
      add('div','Documentación SEC · '+cobertura,final);
      const candidato = contexto?.confianza?.candidato;
      add('div','Criba del Radar · '+(candidato===true?'Superada.':candidato===false?'Pendiente. '+(contexto.confianza.motivo||contexto.confianza.texto||'Revisa los filtros del Radar.'):'Sin resultado disponible.'),final);
+     const formularios = contexto?.documentosF51?.ofertas;
+     if (contexto?.ofertaF53?.pendiente && formularios?.length) {
+       const detalle = add('details','',final);
+       add('summary','Ver formularios pendientes ('+formularios.length+')',detalle);
+       for (const f of formularios) {
+         const fila = add('article','',detalle);
+         fuente({url:f.url,form:f.form,date:f.fecha},fila);
+         const archivo = f.url.split('/').pop();
+         if (archivo) add('div',archivo,fila);
+         const clasificacion = nombres[estadoPorURL.get(f.url)];
+         add('small',clasificacion ? 'Lectura del documento · '+clasificacion : 'Sin clasificación disponible para este archivo.',fila);
+       }
+     }
      if (ultimoCierre) {
        const fecha = ultimoCierre.fecha.split('-').reverse().join('/');
        add('div','Último cierre identificado en la muestra · '+fecha+'.',final);
