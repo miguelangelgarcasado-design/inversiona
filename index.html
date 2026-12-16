@@ -186,6 +186,13 @@
     .f91-condiciones li{font-size:.82rem;line-height:1.55;padding:5px 0;border-bottom:1px solid #2c5169;color:#dcebf4}
     .f91-condiciones li:last-child{border:0}
     .f91-condiciones p{font-size:.77rem!important;color:#bfd6e7!important;line-height:1.5;margin:6px 0!important}
+
+    /* Fase 92: alerta legible ante cifras SEC de fechas no comparables. */
+    .f92-auditoria{border:1px solid #d5ad60;border-left:4px solid #f1c36d;background:#26344a;border-radius:10px;padding:12px;margin:12px 0;color:#f6e8ca;line-height:1.55}
+    .f92-auditoria strong{color:#ffe1a0;display:block;margin-bottom:6px}
+    .f92-auditoria p{margin:6px 0;font-size:.88rem}
+    .f92-auditoria small{display:block;color:#d4ddeb;margin-top:8px}
+    .f92-antigua{border-left:3px solid #f1bf69;padding-left:9px;margin:7px 0}
 </style>
 </head>
 
@@ -196,7 +203,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 91</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 92</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -5226,10 +5233,48 @@ function iniciarRadarF40(){
      const add=(tag,txt,parent=lugar)=>{const n=document.createElement(tag);n.textContent=txt;parent.append(n);return n;};
      add('p',(j.company||ticker)+' · CIK '+(j.cik||'no disponible')+' · consulta '+new Date(j.checkedAt).toLocaleString('es-ES'));
      const financieros=Array.isArray(j.financials)?j.financials:[];
-     add('strong','Cifras reportadas (pueden ser de periodos y bases distintos; no compararlas directamente):');
+     add('strong','Cifras reportadas (datos XBRL; NO comparar cifras aisladas directamente):');
      if(!financieros.length)add('p','No se han obtenido conceptos XBRL reconocidos para este emisor.');
+     // Fase 92: control descriptivo EXCLUSIVAMENTE de las cifras sueltas que se muestran.
+     // No altera las comparaciones interanuales previamente verificadas por SEC/backend.
+     // Distingue fecha contable (end) de presentación (filed) y no equipara
+     // balances (saldos) con magnitudes de flujo aunque tengan igual fecha.
+     const fechaValida92=(v)=>{
+       if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return null;
+       const n=Date.parse(v+'T00:00:00Z');
+       return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===v?n:null;
+     };
+     const fechas92=financieros.map(f=>fechaValida92(f?.end)).filter(n=>n!==null);
+     const unica92=[...new Set(fechas92)].sort((a,b)=>a-b);
+     const masReciente92=unica92.length?unica92[unica92.length-1]:null;
+     const antiguas92=financieros.filter(f=>{
+       const n=fechaValida92(f?.end);
+       return n===null||masReciente92!==null&&masReciente92-n>120*86400000;
+     });
+     const auditoria92=add('div','',lugar);
+     auditoria92.className='f92-auditoria';
+     add('strong','🗓️ Control de períodos contables · Fase 92',auditoria92);
+     if(!financieros.length){
+       add('p','Sin cifras disponibles: no es posible verificar períodos ni obtener ratios.',auditoria92);
+     }else if(!unica92.length){
+       add('p','⚠️ No hay fechas contables verificables. Comparaciones y ratios entre estas cifras: BLOQUEADOS.',auditoria92);
+     }else if(unica92.length>1){
+       const fechasLegibles92=unica92.map(n=>new Date(n).toISOString().slice(0,10));
+       add('p','⚠️ DATOS DE DISTINTOS PERÍODOS: '+fechasLegibles92.join(' · ')+'. No calcular deuda/efectivo, rentabilidad, márgenes ni otras relaciones a partir de este listado.',auditoria92);
+       if(antiguas92.length)add('p','Cifras con período más de 120 días anterior al más reciente, o fecha desconocida: '+antiguas92.length+'/'+financieros.length+'. Se marcan individualmente.',auditoria92);
+     }else{
+       add('p','Todas las fechas contables reconocidas coinciden ('+new Date(unica92[0]).toISOString().slice(0,10)+'), pero esto NO confirma misma duración, perímetro, concepto XBRL ni unidad. No se calculan ratios automáticamente.',auditoria92);
+     }
+     add('small','Las fechas de presentación SEC NO sustituyen el fin del período. Solo la sección inferior «Comparación financiera entre períodos equivalentes» usa pares XBRL previamente validados y con control de vigencia.',auditoria92);
      const ul=add('ul','');
-     financieros.forEach(f=>add('li',f.label+': '+Number(f.value).toLocaleString('es-ES')+' '+f.unit+' · periodo '+f.end+' · presentado '+f.filed+' · '+f.form,ul));
+     financieros.forEach(f=>{
+       const n=fechaValida92(f?.end);
+       const obsoleta=n===null||(masReciente92!==null&&masReciente92-n>120*86400000);
+       const cifra=Number(f.value);
+       const representacion=Number.isFinite(cifra)?cifra.toLocaleString('es-ES'):'sin valor válido';
+       const li=add('li',String(f.label||'Concepto no identificado')+': '+representacion+' '+String(f.unit||'unidad no identificada')+' · período '+String(f.end||'sin fecha')+' · presentado '+String(f.filed||'sin fecha')+' · '+String(f.form||'formulario no identificado')+(obsoleta?' · ⚠️ FECHA ANTIGUA O NO VERIFICABLE':''),ul);
+       if(obsoleta)li.className='f92-antigua';
+     });
      // Fase 65: solo compara pares que el backend haya validado por frame, etiqueta XBRL y unidad.
      add('strong','Comparación financiera entre periodos equivalentes · Fase 65:');
      const comparaciones=Array.isArray(j.comparisons)?j.comparisons:[];
