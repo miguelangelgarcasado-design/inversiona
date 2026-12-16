@@ -208,6 +208,14 @@
     .f94-panel ul{padding-left:20px;margin:10px 0}
     .f94-panel li{padding:7px 0;border-bottom:1px solid #38586d}
     .f94-panel small{display:block;color:#aac6d7;margin-top:8px}
+
+    /* Fase 95: lista de prioridades de comprobación, no una calificación de riesgo. */
+    .f95-prioridades{border:1px solid #6c93a8;border-radius:12px;padding:12px;margin:12px 0;background:#112c42;line-height:1.55}
+    .f95-prioridades summary{cursor:pointer;font-weight:700;color:#c9f0e2}
+    .f95-prioridades ol{margin:10px 0;padding-left:23px}
+    .f95-prioridades li{padding:9px 0;border-bottom:1px solid #395c72}
+    .f95-prioridades li b{display:block;color:#f0f7ff}
+    .f95-prioridades small{display:block;color:#acc9da;margin-top:8px}
 </style>
 </head>
 
@@ -218,7 +226,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 94</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 95</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -5385,6 +5393,42 @@ function iniciarRadarF40(){
      ].filter(Boolean);
      add('small','Pendientes para el análisis fundamental: '+pendientes94.join('; ')+
        '. Este diagnóstico es descriptivo y no modifica el semáforo, ni autoriza compras o ventas.',fundamental94);
+     // Fase 95: ordenar NECESIDADES DE VERIFICACIÓN, no inferir probabilidad
+     // ni clasificar un riesgo económico como alto sin evidencia suficiente.
+     const prioridades95=add('details','',lugar);
+     prioridades95.className='f95-prioridades';
+     add('summary','🚦 Prioridades de revisión financiera · Fase 95',prioridades95);
+     const lista95=add('ol','',prioridades95);
+     const tarea95=(nivel,titulo,explicacion)=>{
+       const li=add('li','',lista95);
+       add('b',nivel+' · '+titulo,li);
+       add('span',explicacion,li);
+     };
+     tarea95('Prioridad 1','Financiación y posible dilución',
+       'Contrastar los formularios SEC originales, anexos y comunicaciones posteriores; '+
+       'separar ofertas previstas de emisiones efectivamente cerradas y comprobar acciones en circulación. '+
+       'Estado: pendiente; no se afirma que exista una ampliación.');
+     tarea95('Prioridad 2','Consumo real de efectivo',
+       'Localizar flujo de caja operativo y, cuando proceda, inversiones con fechas de inicio y fin verificadas. '+
+       'No estimar meses de autonomía con pérdidas contables. Estado: sin flujo comparable en este resumen.');
+     if(!deudaComparable94){
+       tarea95('Prioridad 3','Actualizar deuda financiera',
+         'Obtener deuda y vencimientos del mismo período y unidad que el efectivo. '+
+         (deuda94?.antiguo?'El dato seleccionado es antiguo. ':'')+
+         'Estado: deuda/efectivo no comparable.');
+     }else{
+       tarea95('Prioridad 3','Validar detalle de deuda',
+         'Aunque coinciden fecha y unidad, faltan perímetro, vencimientos y conceptos SEC antes de calcular solvencia.');
+     }
+     tarea95('Seguimiento','Señales técnicas y noticias',
+       'Revisar RSI, medias y MACD en el Radar junto con nuevas publicaciones. '+
+       'Este bloque SEC no dispone de indicadores técnicos actualizados para afirmar un cambio de tendencia.');
+     if(!cajaFiable94){
+       tarea95('Pendiente adicional','Verificar efectivo',
+         'No se encontró efectivo USD reciente con fecha verificable en la muestra seleccionada.');
+     }
+     add('small','Las prioridades indican el orden práctico de comprobación, NO riesgo alto/bajo, '+
+       'probabilidad de dilución ni recomendación de compra. No cambian la decisión bursátil ni la cartera.',prioridades95);
      const ul=add('ul','');
      financieros.forEach(f=>{
        const n=fechaValida92(f?.end);
