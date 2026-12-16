@@ -178,6 +178,14 @@
     .f90-fila{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid #36566d;padding:7px 0;font-size:.82rem}
     .f90-fila strong{font-size:.83rem;color:#dbf0fa;text-align:right}
     .f90-nota{font-size:.75rem!important;color:#c6d9e8!important;line-height:1.45;margin:7px 0 0!important}
+
+    /* Fase 91: condiciones observables, informativas, no son órdenes automáticas. */
+    .f91-condiciones{border:1px solid #466a87;border-radius:12px;padding:10px 12px;margin:9px 0;background:#102b42}
+    .f91-condiciones summary{cursor:pointer;font-size:.88rem;font-weight:700;color:#b9f1e7;padding:5px 0}
+    .f91-condiciones ul{padding-left:19px;margin:9px 0}
+    .f91-condiciones li{font-size:.82rem;line-height:1.55;padding:5px 0;border-bottom:1px solid #2c5169;color:#dcebf4}
+    .f91-condiciones li:last-child{border:0}
+    .f91-condiciones p{font-size:.77rem!important;color:#bfd6e7!important;line-height:1.5;margin:6px 0!important}
 </style>
 </head>
 
@@ -188,7 +196,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 90</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 91</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4921,6 +4929,44 @@ function iniciarRadarF40(){
      fila90('🎯 Decisión vigente',tipo86==='comprar'?'Valorar compra':
        tipo86==='vender'?'Revisar venta':tipo86==='mantener'?'Mantener':'Esperar');
      add('p','Señales favorables ≠ probabilidad de acierto. SEC pendiente o criba superada no significa riesgo de dilución bajo. Este cuadro resume la información disponible; no cambia el semáforo ni ejecuta operaciones.',resumen90).className='f90-nota';
+     // Fase 91: hoja de ruta condicional; presenta hechos observables.
+     // No altera decision78, no garantiza cambios futuros de recomendación.
+     const condiciones91=add('details','',caja85);condiciones91.className='f91-condiciones';
+     add('summary','🧩 Qué tendría que cambiar para revisar la decisión',condiciones91);
+     const lista91=add('ul','',condiciones91);
+     const item91=t=>add('li',t,lista91);
+     const fmt91=v=>Number(v).toLocaleString('es-ES',{maximumFractionDigits:2});
+     if(!calidad89[0])item91('Conseguir una cotización válida antes de evaluar nuevas entradas o salidas.');
+     if(!reciente89)item91('Actualizar la fecha y el último cierre: la última lectura tiene más de siete días, es futura o no tiene fecha verificable.');
+     if(valida89(precio89)&&precio89>0){
+       if(valida89(contexto?.sma20)&&precio89<contexto.sma20)
+         item91('Vigilar si el cierre recupera la media de 20 sesiones ('+fmt91(contexto.sma20)+' USD). Una sesión por encima no confirma tendencia.');
+       if(valida89(contexto?.sma50)&&precio89<contexto.sma50)
+         item91('Vigilar si el cierre recupera la media de 50 sesiones ('+fmt91(contexto.sma50)+' USD) y se sostiene; no es una orden de compra.');
+     }
+     if(!valida89(contexto?.sma20)||!valida89(contexto?.sma50))
+       item91('Obtener medias móviles válidas y comprobar su evolución antes de concluir un cambio de tendencia.');
+     if(valida89(contexto?.rsi)&&contexto.rsi<45)
+       item91('Revisar si RSI14 supera la zona de debilidad actual ('+fmt91(contexto.rsi)+'); usarlo junto con el precio y las medias.');
+     else if(!valida89(contexto?.rsi))item91('Obtener un RSI14 válido para completar el análisis técnico.');
+     if(valida89(contexto?.macd)&&contexto.macd<=0)
+       item91('Comprobar si el histograma MACD pasa a positivo y si el movimiento se mantiene.');
+     else if(!valida89(contexto?.macd))item91('Obtener un MACD válido antes de atribuir fortaleza al impulso.');
+     if(!doc89)item91('Completar la criba financiera y revisar documentos SEC originales, sus fechas, anexos y posibles emisiones antes de dar por controlado el riesgo de dilución.');
+     else item91('Seguir vigilando nuevas comunicaciones SEC: una muestra revisada no descarta dilución futura.');
+     const nivelCompra91=regla?.compra;
+     const nivelVenta91=regla?.venta;
+     const nivelesUSD91=(activo?.moneda==='$'||activo?.cotizaUSD===true);
+     if(nivelesUSD91&&valida89(nivelCompra91)&&valida89(precio89)&&precio89>nivelCompra91)
+       item91('El precio está sobre la referencia de compra ('+fmt91(nivelCompra91)+' USD); revisarla antes de ampliar, sin asumir que tocarla obligue a comprar.');
+     if(nivelesUSD91&&valida89(nivelVenta91)&&valida89(precio89)&&precio89>=nivelVenta91)
+       item91('El precio alcanza o supera el objetivo de venta registrado ('+fmt91(nivelVenta91)+' USD): revisar posición, costes y condiciones antes de decidir.');
+     if(evaluados89===4&&favorables89>=3)
+       item91('La mayoría de señales técnicas son favorables, pero aún deben contrastarse riesgo, valoración y vigencia de los datos.');
+     if(tipo86==='mantener'||tipo86==='vender')
+       item91('Revisar el motivo de la decisión actual y los niveles propios antes de cualquier cambio de posición.');
+     item91('Repetir el análisis tras un nuevo cierre relevante o una publicación SEC importante; comparar con la lectura anterior y registrar qué cambió.');
+     add('p','Son condiciones de revisión, no activadores automáticos de compra o venta. La recomendación solo cambiará si lo justifican las reglas ya implementadas y los nuevos datos.',condiciones91);
      const evalGlobal89=evaluados89===4&&doc89&&calidad89.every(Boolean);
      add('p',evalGlobal89?
        'Cobertura suficiente para comparar estas tres dimensiones; NO es una probabilidad de acertar ni una orden de inversión.':
