@@ -340,7 +340,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 106</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 107</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -548,6 +548,26 @@
       🔴 Perdedoras: Calculando...
     </div>
   </div>
+
+  <section id="revisionCostesF107" class="card" style="border:1px solid #6b9cad;line-height:1.55">
+    <h2>🧾 Control de costes · Fase 107</h2>
+    <p>La cartera puede incluir conversiones de divisa provisionales. La valoración actual usa el cambio consultado; el coste histórico debe proceder del justificante del bróker.</p>
+    <div id="estadoCostesF107" role="status" aria-live="polite" style="padding:10px;border-radius:8px;background:#142f48;margin:9px 0">Revisando los costes guardados…</div>
+    <details style="margin-top:9px"><summary style="cursor:pointer;color:#a8e8d8;font-weight:700">IREN · Detalle de la compra y validación del coste</summary>
+      <p><strong>220 acciones anteriores:</strong> 36,228 € de coste unitario registrado (7.970,16 € en total). Esta referencia histórica no se ha cotejado con todos los justificantes.</p>
+      <p><strong>45 acciones compradas el 04/11/2026:</strong> 990,00 USD más 1,11 USD de comisión; total 991,11 USD. Falta el cargo real en EUR del bróker.</p>
+      <p id="estadoIrenF107">Comprobando coste de la última compra…</p>
+      <button type="button" id="editarIrenF107" class="f39-action">✏️ Registrar cargo real en EUR de las 45 acciones</button>
+      <p class="muted" style="font-size:12px">No introduzcas aquí el coste conjunto de las 265 acciones. Se conserva el registro únicamente en este navegador hasta que exportes una copia.</p>
+    </details>
+    <details style="margin-top:12px"><summary style="cursor:pointer;color:#a8e8d8;font-weight:700">💾 Copia de seguridad de costes (este dispositivo)</summary>
+      <p>Exporta solamente los costes reales, los importes provisionales y la compra adicional de IREN. No incluye todo el historial de operaciones ni el resto de datos de la app.</p>
+      <button type="button" id="exportarCostesF107" class="f39-action">Descargar copia JSON</button>
+      <label for="importarCostesF107" style="display:block;margin-top:12px">Restaurar una copia creada por esta función:</label>
+      <input id="importarCostesF107" type="file" accept=".json,application/json" style="max-width:100%;margin-top:7px" />
+      <p class="muted" style="font-size:12px">La restauración pide confirmación y sustituye los costes guardados en este dispositivo. Conserva el archivo en un lugar privado; puede revelar tus inversiones.</p>
+    </details>
+  </section>
 
   <div id="carteraTiempoReal" class="card">
     <h2>📊 Cartera — última consulta disponible</h2>
@@ -1198,9 +1218,66 @@ function introducirImporteIRENNuevoEUR() {
     localStorage.setItem(CLAVE_IREN_NUEVA_EUR, String(importe));
     window.alert("Registrado el coste en euros de la compra NUEVA de 45 acciones. Se mantienen las 220 anteriores.");
     cargarDatos();
+    actualizarCostesF107();
   } catch (_) {
     window.alert("No se ha podido guardar en este navegador.");
   }
+}
+// Fase 107: copia de seguridad limitada a costes; no transmite nada a servidores.
+const CLAVES_COPIA_F107 = [CLAVE_COSTES_REALES, CLAVE_IREN_NUEVA_EUR, "inversionia_costes_eur_provisionales_v1"];
+function actualizarCostesF107(){
+  const estado=document.getElementById('estadoCostesF107');
+  if(!estado)return;
+  const reales=leerCostesReales();
+  const n=Object.values(reales).filter(x=>x&&Number.isFinite(x.totalEUR)&&x.totalEUR>0).length;
+  const nuevo=leerImporteIRENNuevoEUR();
+  estado.textContent=n+' coste(s) global(es) de posición introducido(s) en EUR. Compra adicional de IREN: '+
+    (nuevo===null?'cargo real en euros pendiente':'cargo de '+nuevo.toLocaleString('es-ES',{style:'currency',currency:'EUR'})+' registrado en este navegador')+'.';
+  const iren=document.getElementById('estadoIrenF107');
+  if(iren)iren.textContent=nuevo===null?
+    'Coste de las 45 nuevas: pendiente de confirmar en EUR. El precio medio y PyG de IREN siguen siendo provisionales.':
+    'Cargo registrado de las 45 nuevas: '+nuevo.toLocaleString('es-ES',{style:'currency',currency:'EUR'})+
+    '. Coste conjunto de referencia: '+(IREN_BASE_COSTE_EUR+nuevo).toLocaleString('es-ES',{style:'currency',currency:'EUR'})+
+    '. La base de las 220 anteriores permanece como coste histórico registrado.';
+}
+function exportarCostesF107(){
+  const datos={formato:'InversionIA-costes-v1',fecha:new Date().toISOString(),costes:{}};
+  for(const k of CLAVES_COPIA_F107){
+    try{const x=localStorage.getItem(k);if(x!==null)datos.costes[k]=x;}catch(_){window.alert('No se puede leer el almacenamiento de este navegador.');return;}
+  }
+  const blob=new Blob([JSON.stringify(datos,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='InversionIA_copia_costes_'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);
+}
+async function importarCostesF107(input){
+  const archivo=input.files?.[0];if(!archivo)return;
+  try{
+    if(archivo.size>100000){throw Error('Archivo demasiado grande.');}
+    const datos=JSON.parse(await archivo.text());
+    if(datos?.formato!=='InversionIA-costes-v1'||!datos.costes||typeof datos.costes!=='object'||Array.isArray(datos.costes))throw Error('Formato de copia no reconocido.');
+    const entradas=Object.entries(datos.costes);
+    if(entradas.some(([k,v])=>!CLAVES_COPIA_F107.includes(k)||typeof v!=='string'))throw Error('La copia contiene claves o valores no permitidos.');
+    for(const [k,v] of entradas){
+      if(k===CLAVE_IREN_NUEVA_EUR){if(!Number.isFinite(Number(v))||Number(v)<=0)throw Error('Importe IREN no válido.');}
+      else{
+        const obj=JSON.parse(v);if(!obj||typeof obj!=='object'||Array.isArray(obj))throw Error('Costes no válidos.');
+        if(Object.keys(obj).length>300)throw Error('Demasiados registros.');
+      }
+    }
+    if(!window.confirm('Se sustituirán los costes guardados en ESTE navegador por la copia seleccionada. No modifica las órdenes del bróker. ¿Continuar?'))return;
+    for(const k of CLAVES_COPIA_F107)localStorage.removeItem(k);
+    for(const [k,v] of entradas)localStorage.setItem(k,v);
+    actualizarCostesF107();cargarDatos();
+    window.alert('Costes restaurados en este navegador. Revisa las cifras de la cartera.');
+  }catch(e){window.alert('No se ha restaurado la copia: '+(e?.message||'error de lectura'));}
+  finally{input.value='';}
+}
+function iniciarCostesF107(){
+  actualizarCostesF107();
+  document.getElementById('editarIrenF107')?.addEventListener('click',()=>{introducirImporteIRENNuevoEUR();actualizarCostesF107();});
+  document.getElementById('exportarCostesF107')?.addEventListener('click',exportarCostesF107);
+  document.getElementById('importarCostesF107')?.addEventListener('change',e=>importarCostesF107(e.target));
 }
 const CLAVE_COSTES = "inversionia_costes_eur_provisionales_v1";
 function leerCostesGuardados() {
@@ -6156,7 +6233,7 @@ function iniciarRadarF40(){
 
 cargarNoticias();
 window.addEventListener("DOMContentLoaded", ()=>{
-  iniciarInterfazF39();iniciarRadarF40();iniciarControlesMemoriaF16();iniciarF19();iniciarF22();iniciarF34();cargarDatos();
+  iniciarCostesF107();iniciarInterfazF39();iniciarRadarF40();iniciarControlesMemoriaF16();iniciarF19();iniciarF22();iniciarF34();cargarDatos();
   const detalles100=document.getElementById('f100Detalles');
   const salida100=document.getElementById('radarSalidaF40');
   const avanzado101=document.getElementById('f101Avanzado');
