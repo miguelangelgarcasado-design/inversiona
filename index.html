@@ -283,6 +283,13 @@
 .f101-avanzado>summary{font-size:.9rem}
 #irDecisionF98,.f98-help{display:none!important}
 @media(max-width:400px){.f101-campo button{min-width:86px;padding:10px 8px}}
+
+/* Fase 102: acceso visible al buscador automático existente, sin duplicar lógica. */
+.f102-auto{margin:11px 0 8px;padding:13px;border:1px solid #6f9dbe;border-radius:12px;background:#18384f}
+.f102-auto-title{font-size:1rem;font-weight:750;color:#e3f7ff}
+.f102-auto p{font-size:.87rem!important;color:#d4e6f0;margin:6px 0 10px!important;line-height:1.45}
+.f102-auto-btn{width:100%;min-height:48px;background:#276e68!important;border-color:#95d6c6!important;font-weight:700}
+.f102-auto small{display:block;color:#b9d1e1;font-size:.73rem;line-height:1.55;margin-top:8px}
 </style>
 </head>
 
@@ -293,7 +300,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 101</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 102</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -314,11 +321,17 @@
   <label for="radarListaF40">Empresa o símbolo</label>
   <div class="f101-campo"><input class="f40-radar-input" id="radarListaF40" type="text" placeholder="RXRX" autocomplete="off" />
   <button id="radarEjecutarF40" type="button" class="f39-action f100-primary">Analizar</button></div>
+  <div class="f102-auto" aria-label="Buscar nuevas oportunidades">
+    <div class="f102-auto-title">🔎 Encontrar empresas para estudiar</div>
+    <p>Explorar automáticamente una lista inicial de 24 empresas estadounidenses. No necesitas escribir símbolos.</p>
+    <button id="radarAutoF41" type="button" class="f39-action f102-auto-btn">🔎 Buscar oportunidades automáticamente</button>
+    <small>Resultados sujetos a los filtros del Radar (precio máximo inicial: 5 USD), datos disponibles y revisión SEC. Puede no encontrar candidatas. No equivale a recomendar una compra.</small>
+  </div>
   <details class="f101-filtros"><summary>⚙️ Filtros y búsqueda múltiple</summary>
     <label for="radarMaxF40">Precio máximo por acción (USD, filtro del Radar)</label>
     <input class="f40-radar-input" id="radarMaxF40" type="number" value="5" min="0.01" max="5" step="0.01" inputmode="decimal" />
     <p class="f39-small">Se pueden introducir hasta ocho símbolos separados por comas. El límite de 5 USD puede descartar empresas; no es una cotización.</p>
-    <button id="radarAutoF41" type="button" class="f39-action">🔎 Buscar candidatos automáticamente</button>
+
   </details>
 </div>
 <div id="f100Inicio" class="f100-overview f101-ficha" aria-live="polite">
