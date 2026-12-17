@@ -305,6 +305,11 @@
 .f103-resumen details{margin-top:7px;border-top:1px solid #496b7b;padding-top:8px}
 .f103-resumen summary{cursor:pointer;color:#a6d9f3;font-weight:650}
 .f103-resumen button{margin-top:6px;max-width:100%;white-space:normal}
+
+/* Fase 104: selector visible y táctil para ordenar únicamente las observadas. */
+.f104-orden{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}
+.f104-orden label{font-weight:650;color:#d4edea;font-size:.84rem}
+.f104-orden select{width:100%;min-height:44px;background:#1a4460;color:#fff;border:1px solid #82b8cd;border-radius:9px;padding:9px;font:inherit;font-size:.87rem}
 </style>
 </head>
 
@@ -315,7 +320,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 103</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 104</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4569,8 +4574,46 @@ function iniciarRadarF40(){
         const seccion=p103(resumen103,'div');
         p103(seccion,'h3').textContent=titulo+' ('+items.length+')';
         if(!items.length){p103(seccion,'p').textContent='Ninguna empresa en esta categoría.';return;}
-        for(const x of items){
-          const ficha=p103(seccion,'div','f103-item');
+        // Fase 104: la ordenación es exclusivamente visual: no altera los
+        // filtros, la clasificación original ni los criterios del motor.
+        const lista103=p103(seccion,'div');
+        let orden103='original';
+        if(tipo==='observacion'){
+          const fila=p103(seccion,'div','f104-orden');
+          const etiqueta=p103(fila,'label');etiqueta.textContent='Ordenar empresas en observación por:';
+          const selector=p103(fila,'select');
+          selector.setAttribute('aria-label','Orden de empresas en observación');
+          for(const [clave,rotulo] of [
+            ['original','Orden del Radar'],['tecnica','Más señales técnicas'],
+            ['sec','Mayor cobertura SEC'],['precioAsc','Precio menor primero'],
+            ['precioDesc','Precio mayor primero']]){
+            const opcion=p103(selector,'option');opcion.value=clave;opcion.textContent=rotulo;
+          }
+          // Mantener los controles antes de las tarjetas, tanto en móvil como en escritorio.
+          seccion.insertBefore(fila,lista103);
+          selector.addEventListener('change',()=>{orden103=selector.value;dibujar104();});
+        }
+        function dibujar104(){
+          lista103.replaceChildren();
+          const ordenados=items.map((x,i)=>({x,i}));
+          if(tipo==='observacion'&&orden103!=='original'){
+            const numero=v=>Number.isFinite(Number(v))?Number(v):null;
+            const indicadorSEC=x=>numero(x.sec?.cobertura);
+            const comparador=(a,b)=>{
+              let av=null,bv=null;
+              if(orden103==='tecnica') {av=numero(a.x.puntuacion);bv=numero(b.x.puntuacion);}
+              if(orden103==='sec') {av=indicadorSEC(a.x);bv=indicadorSEC(b.x);}
+              if(orden103==='precioAsc'||orden103==='precioDesc') {av=numero(a.x.precio);bv=numero(b.x.precio);}
+              if(av===null&&bv!==null)return 1;
+              if(bv===null&&av!==null)return -1;
+              if(av!==null&&bv!==null&&av!==bv)
+                return (orden103==='precioAsc'?av-bv:bv-av);
+              return a.i-b.i;
+            };
+            ordenados.sort(comparador);
+          }
+          for(const {x} of ordenados){
+          const ficha=p103(lista103,'div','f103-item');
           p103(ficha,'strong').textContent=x.simbolo+' · '+
             (tipo==='elegida'?'Candidata para estudio (NO compra)':tipo==='observacion'?'Vigilancia financiera':'Fuera de lista corta');
           p103(ficha,'p').textContent='Último cierre '+x.precio.toFixed(2)+' USD ('+x.fecha+'). '+
@@ -4591,7 +4634,9 @@ function iniciarRadarF40(){
             if(destino){destino.open=true;destino.scrollIntoView({behavior:'smooth',block:'center'});}
             else if(area)area.scrollIntoView({behavior:'smooth',block:'start'});
           });
+          }
         }
+        dibujar104();
       };
       seccion103('✅ Para estudiar',elegidas,'elegida');
       seccion103('🟡 Empresas en observación',observacion,'observacion');
