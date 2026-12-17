@@ -242,6 +242,14 @@
     .f98-avanzado>summary{cursor:pointer;color:#bceee1;font-weight:700;padding:5px 0;line-height:1.55}
     .f98-avanzado>details{margin-top:8px}
     #pantallaRadarF39>p.f39-small{font-size:12px;line-height:1.5}
+
+    /* Fase 99: ficha de estado siempre localizada al comienzo. */
+    .f99-principal,.f99-status{background:#153851;border:1px solid #6dabc0;border-radius:12px;padding:13px;margin:12px 0;line-height:1.55;color:#e5f2fb}
+    .f99-principal>strong{display:block;font-size:1.08rem;color:#dbf5ea}
+    .f99-principal .f99-estatus{font-weight:750;color:#ffe1a3;margin:10px 0}
+    .f99-principal p,.f99-status p{margin:7px 0}
+    .f99-principal small{color:#c3d4e0}
+    .f99-analizar{margin:9px 5px 5px 0;background:#236e72!important}
 </style>
 </head>
 
@@ -252,7 +260,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 98</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 99</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -271,17 +279,17 @@
 <div id="pantallaRadarF39" class="f39-screencard f39-screen" hidden>
   <h2>🎯 Radar de oportunidades · Fase 65</h2>
   <p><strong>Preselección técnica:</strong> analiza hasta ocho símbolos que indiques <em>o</em> revisa automáticamente una lista inicial de 24 empresas. Muestra hasta dos candidatos de estudio, únicamente si superan los filtros de precio, cobertura SEC reciente y riesgo; puede mostrar uno o ninguno.</p>
-  <label for="radarListaF40">Símbolos de empresas estadounidenses a estudiar, separados por comas</label>
+  <label for="radarListaF40">Símbolo o símbolos a analizar (puedes introducir solo uno)</label>
   <input class="f40-radar-input" id="radarListaF40" type="text" placeholder="Ejemplo: introduzca 2–8 tickers" autocomplete="off" />
   <label for="radarMaxF40">Precio máximo por acción (USD)</label>
   <input class="f40-radar-input" id="radarMaxF40" type="number" value="5" min="0.01" max="5" step="0.01" inputmode="decimal" />
-  <button id="radarEjecutarF40" type="button" class="f39-action">Analizar mis símbolos (hasta 8)</button>
+  <button id="radarEjecutarF40" type="button" class="f39-action">🎯 Analizar y ver estado (1–8)</button>
   <button id="radarAutoF41" type="button" class="f39-action" style="margin-left:7px;background:#27644d">🔎 Buscar candidatos automáticamente</button>
   <p class="f39-small">La Fase 65 <strong>resume los riesgos pendientes de cada empresa, distingue oferta anunciada de emisión realizada y mantiene un registro manual separado de los datos automáticos. Mantiene los filtros vinculantes y distingue seleccionadas para estudio, empresas en observación documental y empresas excluidas por riesgo o datos insuficientes. Un formulario de oferta pendiente sigue bloqueando la selección, sin acreditar por sí solo una emisión</strong>. También explica el ranking de los candidatos: hasta ocho prefinalistas, diferencias técnicas, señales a favor y en contra y datos aún pendientes. No valida compras ni predice dilución. Si faltan datos comparables se indicará expresamente; no se estima la dilución futura. No son señales ni precios garantizados.</p>
   <p class="f39-small">La búsqueda automática revisa <strong>24 símbolos de una lista inicial predefinida</strong>, no todas las empresas del mercado. No necesitas escribir ningún ticker. Muestra cuántos ha consultado y los descartes. Los precios son de la última vela cerrada, no necesariamente actuales.</p>
   <div class="f98-accesos">
   <button type="button" class="f39-action" id="irDecisionF98">🎯 Ir a conclusión</button>
-  <span class="f98-help">Primero la decisión. Los detalles quedan guardados debajo.</span>
+  <span class="f98-help">Puedes analizar una sola empresa. Los detalles quedan debajo.</span>
 </div>
 <div id="radarSalidaF40" aria-live="polite" style="margin-top:15px">Introduce símbolos para comenzar.</div>
   <p class="f39-small">Fuente: velas diarias cerradas del endpoint /api/history, cuya disponibilidad depende de Yahoo Finance. La evaluación usa precio, RSI(14), medias móviles de 20 y 50 sesiones, MACD y volumen. Se exige liquidez estimada (volumen negociado en dólares) para la preselección.</p>
@@ -3891,6 +3899,16 @@ function iniciarInterfazF39(){
         '<button class="f39-action" type="button" data-f39-abrir="'+escapeHTML(a.ticker)+'" style="margin-top:8px">Ver ficha completa y precio consultado</button></div>';
       }).join('')+extra.map(t=>'<div style="padding:10px">'+escapeHTML(t)+' · En seguimiento técnico experimental <button class="f39-action" type="button" data-f39-lab="1">Abrir laboratorio</button></div>').join('');
     irResultadoF40();
+    // Fase 99: accesos independientes para revisar incluso empresas no seleccionadas.
+    resultado.querySelectorAll('[data-f99-symbol]').forEach(b=>b.addEventListener('click',()=>{
+      const ticker=b.dataset.f99Symbol;
+      if(!/^[A-Z][A-Z0-9.-]{0,9}$/.test(ticker))return;
+      cambiar('radar');resultado.hidden=true;
+      const listaRadar=document.getElementById('radarListaF40');
+      if(listaRadar)listaRadar.value=ticker;
+      document.getElementById('radarEjecutarF40')?.click();
+      document.getElementById('pantallaRadarF39')?.scrollIntoView({behavior:'smooth',block:'start'});
+    }));
     resultado.querySelectorAll('[data-f39-abrir]').forEach(b=>b.addEventListener('click',()=>{
       const ticker=b.dataset.f39Abrir;
       cambiar('cartera');
@@ -4425,7 +4443,26 @@ function iniciarRadarF40(){
       '<details><summary>🔴 Ver excluidas por riesgo o datos ('+excluidasRiesgo.length+')</summary>'+
       (excluidasRiesgo.length?'<ol>'+fichasF54(excluidasRiesgo)+'</ol>':'<p>Ninguna empresa en este grupo.</p>')+'</details>'+
       '<p class="f39-small">Clasificación basada solo en esta muestra de hasta 8 prefinalistas de la lista inicial de 24. No se interpretan formularios como emisiones confirmadas ni se desbloquean ofertas mediante lectura parcial.</p></section>';
-    salida.innerHTML='<strong>'+ (esAuto?'Exploración automática de lista inicial':'Análisis de símbolos introducidos') + ': '+elegidas.length+' seleccionadas (máximo 2)</strong>'+
+    // Fase 99: RESUMEN SIEMPRE VISIBLE, incluso si hay cero seleccionadas.
+    // La criba vinculante NO cambia; una observación NO se convierte en compra.
+    const foco99=lista.length===1?lista[0]:null;
+    const focoX99=foco99?prefinalistas.find(x=>x.simbolo===foco99):null;
+    const descartada99=foco99?rechazadas.find(x=>x.startsWith(foco99+':')):null;
+    const titulo99=foco99?'🧭 '+escapar(foco99)+' · Estado del análisis':'🧭 Resultado del análisis';
+    const fecha99=focoX99?escapar(String(focoX99.fecha||'sin fecha')):'sin cotización validada';
+    const cobertura99=focoX99?Number(focoX99.sec?.cobertura||0):null;
+    const razon99=focoX99?
+      ('Último cierre '+focoX99.precio.toFixed(2)+' USD ('+fecha99+'). Técnica '+focoX99.puntuacion+'/5; cobertura SEC '+cobertura99+'/6. '+
+       escapar(String(focoX99.confianza?.motivo||'Revisión adicional necesaria.'))):
+      escapar(descartada99||'No hay datos verificables suficientes para emitir una evaluación actual.');
+    const resumen99='<section id="conclusionF99" class="f99-principal" aria-label="Estado resumido del análisis">'+
+      '<strong>'+titulo99+'</strong><div class="f99-estatus">'+
+      (focoX99?.confianza?.candidato?'✅ SELECCIONADA PARA ESTUDIO · NO ES COMPRA':'🟡 NO VALIDADA PARA COMPRA / REVISIÓN PENDIENTE')+
+      '</div><p>'+razon99+'</p>'+
+      '<p><strong>Siguiente paso:</strong> '+(focoX99?'Consultar los informes SEC y contrastar los riesgos antes de tomar decisiones.':'Comprobar el ticker, los datos de cotización y los filtros; no hay una recomendación actual suficiente.')+'</p>'+
+      '<small>Esta ficha no es una orden ni asegura resultados. Las reglas históricas de cartera no sustituyen esta evaluación. '+
+      'Los filtros de la lista corta permanecen intactos.</small></section>';
+    salida.innerHTML=resumen99+'<strong>'+ (esAuto?'Exploración automática de lista inicial':'Análisis de símbolos introducidos') + ': '+elegidas.length+' seleccionadas (máximo 2)</strong>'+
       '<p class="f39-small">Examinados '+lista.length+' símbolos · cumplen precio y liquidez: '+aprobadas.length+' · descartados o sin datos: '+rechazadas.length+'. '+(esAuto?'Universo predefinido de 24 símbolos, NO barrido completo del mercado.':'Símbolos proporcionados por ti.')+'</p>'+
       '<p class="f39-small"><strong>🛡️ Fase 65: control vinculante de confianza.</strong> De '+prefinalistas.length+' prefinalistas, '+elegidas.length+' entran en la lista corta (máximo dos). Se requiere SEC consultada, al menos 4/6 comparaciones vigentes y clasificación de vigilancia o mejora parcial. Con menos datos, clasificación roja o error SEC, queda <strong>pendiente de información o en riesgo elevado</strong>, fuera de la lista corta. La ausencia de cifras NO significa menor riesgo. Además, cualquier formulario reciente S-1/S-3/424B de la muestra bloquea preventivamente la lista corta hasta contrastar si se ejecutó una emisión. Este filtro NO valida una compra ni revisa todas las cuentas, emisiones y noticias.</p>'+
       '<p class="f39-small"><strong>🕒 Fase 65, filtro vinculante de vigencia:</strong> una comparación SEC solo puntúa si su periodo contable actual terminó hace un máximo de 180 días y existe un periodo comparable del año anterior. Las comparaciones más antiguas o sin fechas verificables quedan EXCLUIDAS del semáforo y del orden del ranking, no solo advertidas. El periodo del año anterior sí es válido como referencia comparativa. Los datos ausentes no se consideran favorables. La liquidez solo desempata y no demuestra mejores fundamentales.</p>'+
@@ -5810,7 +5847,7 @@ function iniciarRadarF40(){
  });
  boton.addEventListener('click',()=>{
   const lista=[...new Set(entrada.value.toUpperCase().split(/[;,\s]+/).map(x=>x.trim()).filter(Boolean))];
-  if(lista.length<2||lista.length>8||lista.some(x=>!/^[A-Z][A-Z0-9.\-]{0,9}$/.test(x))){salida.textContent='Introduce entre 2 y 8 símbolos válidos, separados por comas.';return;}
+  if(lista.length<1||lista.length>8||lista.some(x=>!/^[A-Z][A-Z0-9.\-]{0,9}$/.test(x))){salida.textContent='Introduce entre 1 y 8 símbolos válidos, separados por comas.';return;}
   analizar(lista,false);
  });
  automatico.addEventListener('click',()=>analizar(universoF41,true));
@@ -5821,15 +5858,17 @@ window.addEventListener("DOMContentLoaded", ()=>{
   iniciarInterfazF39();iniciarRadarF40();iniciarControlesMemoriaF16();iniciarF19();iniciarF22();iniciarF34();cargarDatos();
   document.getElementById('irDecisionF98')?.addEventListener('click',()=>{
     const area=document.getElementById('radarSalidaF40');
-    const tarjeta=area?.querySelector('.f85-decision');
+    const tarjeta=area?.querySelector('#conclusionF99, .f85-decision');
     if(tarjeta){
-      const sec=tarjeta.closest('details');
-      if(sec)sec.open=true;
+      let padre=tarjeta.parentElement;
+      while(padre&&padre!==area){if(padre.tagName==='DETAILS')padre.open=true;padre=padre.parentElement;}
       tarjeta.scrollIntoView({behavior:'smooth',block:'start'});
     }else{
-      const aviso=document.getElementById('radarSalidaF40');
-      if(aviso){aviso.scrollIntoView({behavior:'smooth',block:'start'});}
-      alert('Primero analiza una empresa y consulta su información SEC para generar la conclusión.');
+      const entrada=document.getElementById('radarListaF40');
+      const filtro=document.getElementById('buscarAccionF39')?.value.trim().toUpperCase();
+      if(entrada&&filtro&&/^[A-Z][A-Z0-9.-]{0,9}$/.test(filtro))entrada.value=filtro;
+      area.textContent='Todavía no hay una evaluación de esta sesión. Introduce un símbolo y pulsa «Analizar y ver estado». No se usará una recomendación antigua como si fuera actual.';
+      area.scrollIntoView({behavior:'smooth',block:'start'});
     }
   });
 });
