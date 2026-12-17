@@ -290,6 +290,21 @@
 .f102-auto p{font-size:.87rem!important;color:#d4e6f0;margin:6px 0 10px!important;line-height:1.45}
 .f102-auto-btn{width:100%;min-height:48px;background:#276e68!important;border-color:#95d6c6!important;font-weight:700}
 .f102-auto small{display:block;color:#b9d1e1;font-size:.73rem;line-height:1.55;margin-top:8px}
+
+/* Fase 103: resumen de exploración automático junto al botón. */
+.f103-resumen{margin:12px 0 4px;padding:12px;border:1px solid #78a8b8;border-radius:12px;background:#102e43;font-size:.86rem;line-height:1.55}
+.f103-resumen[hidden],#f100Inicio[hidden]{display:none!important}
+.f103-resumen h3{margin:0 0 8px;color:#dcf4eb;font-size:1.04rem}
+.f103-resumen p{margin:6px 0!important}
+.f103-metricas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
+.f103-metrica{border:1px solid #466d80;padding:8px;border-radius:9px;background:#183c52;font-size:.78rem}
+.f103-metrica strong{display:block;color:white;font-size:1.18rem}
+.f103-item{border-top:1px solid #496b7b;padding:10px 0}
+.f103-item strong{display:block;color:#f0f8ff}
+.f103-item p{margin:4px 0!important}
+.f103-resumen details{margin-top:7px;border-top:1px solid #496b7b;padding-top:8px}
+.f103-resumen summary{cursor:pointer;color:#a6d9f3;font-weight:650}
+.f103-resumen button{margin-top:6px;max-width:100%;white-space:normal}
 </style>
 </head>
 
@@ -300,7 +315,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 102</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 103</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -325,6 +340,7 @@
     <div class="f102-auto-title">🔎 Encontrar empresas para estudiar</div>
     <p>Explorar automáticamente una lista inicial de 24 empresas estadounidenses. No necesitas escribir símbolos.</p>
     <button id="radarAutoF41" type="button" class="f39-action f102-auto-btn">🔎 Buscar oportunidades automáticamente</button>
+    <div id="f103Resultados" class="f103-resumen" aria-live="polite" hidden></div>
     <small>Resultados sujetos a los filtros del Radar (precio máximo inicial: 5 USD), datos disponibles y revisión SEC. Puede no encontrar candidatas. No equivale a recomendar una compra.</small>
   </div>
   <details class="f101-filtros"><summary>⚙️ Filtros y búsqueda múltiple</summary>
@@ -4232,6 +4248,18 @@ function iniciarRadarF40(){
   const precioMax=Number(maximo.value);
   if(!Number.isFinite(precioMax)||precioMax<=0||precioMax>5){salida.textContent='El precio máximo debe ser mayor que 0 y no superar 5 USD.';return;}
   enCurso=true;boton.disabled=true;automatico.disabled=true;
+  // El resumen colectivo no debe aparecer como recomendación de una sola acción.
+  const resumen103=document.getElementById('f103Resultados');
+  const fichaIndividual103=document.getElementById('f100Inicio');
+  const radar103=document.getElementById('pantallaRadarF39');
+  if(radar103)radar103.dataset.f103Modo=esAuto?'auto':'manual';
+  if(fichaIndividual103)fichaIndividual103.hidden=!!esAuto;
+  if(resumen103){
+    resumen103.hidden=!esAuto;
+    if(esAuto)resumen103.textContent='Examinando hasta 24 símbolos de la lista inicial. Resultados pendientes de completar.';
+    else resumen103.textContent='';
+  }
+
   const vista101=document.getElementById('f101Decision');
   if(vista101)vista101.textContent='⏳ ANALIZANDO';
   const empresa101=document.getElementById('f101Empresa');
@@ -4514,6 +4542,70 @@ function iniciarRadarF40(){
       '<details><summary>🔴 Ver excluidas por riesgo o datos ('+excluidasRiesgo.length+')</summary>'+
       (excluidasRiesgo.length?'<ol>'+fichasF54(excluidasRiesgo)+'</ol>':'<p>Ninguna empresa en este grupo.</p>')+'</details>'+
       '<p class="f39-small">Clasificación basada solo en esta muestra de hasta 8 prefinalistas de la lista inicial de 24. No se interpretan formularios como emisiones confirmadas ni se desbloquean ofertas mediante lectura parcial.</p></section>';
+    // Fase 103: presentación a partir de las MISMAS categorías del motor,
+    // sin reordenar, relajar filtros ni inventar recomendaciones.
+    if(esAuto && resumen103){
+      const p103=(padre,etiqueta,clase)=>{
+        const nodo=document.createElement(etiqueta);
+        if(clase)nodo.className=clase;
+        padre.appendChild(nodo);
+        return nodo;
+      };
+      resumen103.replaceChildren();
+      p103(resumen103,'h3').textContent='📋 Resultado de la búsqueda automática';
+      const cuadricula103=p103(resumen103,'div','f103-metricas');
+      for(const [numero,etiqueta] of [
+        [lista.length,'Símbolos examinados'],[aprobadas.length,'Cumplen precio y liquidez'],
+        [elegidas.length,'Para estudio (no compra)'],[observacion.length,'En observación'],
+        [excluidasRiesgo.length,'Excluidas en criba SEC'],[rechazadas.length,'Descartadas o sin datos']]){
+        const el=p103(cuadricula103,'div','f103-metrica');
+        p103(el,'strong').textContent=String(numero);
+        p103(el,'span').textContent=etiqueta;
+      }
+      p103(resumen103,'p').textContent=elegidas.length?
+        'Hay empresas para estudiar, pero ninguna está validada automáticamente para comprar.':
+        'Ninguna empresa supera todos los filtros de la lista corta. Las que están en observación necesitan más revisión.';
+      const seccion103=(titulo,items,tipo)=>{
+        const seccion=p103(resumen103,'div');
+        p103(seccion,'h3').textContent=titulo+' ('+items.length+')';
+        if(!items.length){p103(seccion,'p').textContent='Ninguna empresa en esta categoría.';return;}
+        for(const x of items){
+          const ficha=p103(seccion,'div','f103-item');
+          p103(ficha,'strong').textContent=x.simbolo+' · '+
+            (tipo==='elegida'?'Candidata para estudio (NO compra)':tipo==='observacion'?'Vigilancia financiera':'Fuera de lista corta');
+          p103(ficha,'p').textContent='Último cierre '+x.precio.toFixed(2)+' USD ('+x.fecha+'). '+
+            'Técnica '+x.puntuacion+'/5 · cobertura SEC '+(x.sec?.cobertura||0)+'/6.';
+          p103(ficha,'p').textContent=etiquetaMotivoF54(x);
+          const b=p103(ficha,'button','f39-action');
+          b.type='button'; b.textContent='Ver informe de '+x.simbolo;
+          b.addEventListener('click',()=>{
+            const abierto=document.getElementById('f101Avanzado');
+            if(abierto)abierto.open=true;
+            const area=document.getElementById('radarSalidaF40');
+            let destino=null;
+            for(const d of area?.querySelectorAll('details')||[]){
+              const sum=d.querySelector(':scope > summary');
+              if(sum && sum.textContent.trim().startsWith(x.simbolo+' ·')){destino=d;break;}
+            }
+            // En una búsqueda con elegidas, se muestra el resultado original completo.
+            if(destino){destino.open=true;destino.scrollIntoView({behavior:'smooth',block:'center'});}
+            else if(area)area.scrollIntoView({behavior:'smooth',block:'start'});
+          });
+        }
+      };
+      seccion103('✅ Para estudiar',elegidas,'elegida');
+      seccion103('🟡 Empresas en observación',observacion,'observacion');
+      const detalles103=p103(resumen103,'details');
+      p103(detalles103,'summary').textContent='🔴 Ver excluidas en la criba ('+excluidasRiesgo.length+')';
+      for(const x of excluidasRiesgo){
+        p103(detalles103,'p').textContent=x.simbolo+': '+etiquetaMotivoF54(x);
+      }
+      const descartes103=p103(resumen103,'details');
+      p103(descartes103,'summary').textContent='Ver descartadas por precio, liquidez o datos ('+rechazadas.length+')';
+      for(const motivo of rechazadas)p103(descartes103,'p').textContent=motivo;
+      p103(resumen103,'small').textContent='Universo limitado de '+lista.length+
+        ' símbolos. Los filtros y la consulta SEC son los mismos que antes. Una observación no es una recomendación de compra; consultar fuentes originales.';
+    }
     // Fase 99: RESUMEN SIEMPRE VISIBLE, incluso si hay cero seleccionadas.
     // La criba vinculante NO cambia; una observación NO se convierte en compra.
     const foco99=lista.length===1?lista[0]:null;
@@ -5940,6 +6032,7 @@ window.addEventListener("DOMContentLoaded", ()=>{
     if(avanzado101){avanzado101.open=true;avanzado101.scrollIntoView({behavior:'smooth',block:'start'});}
   });
   function refrescarFicha101(){
+    if(document.getElementById('pantallaRadarF39')?.dataset.f103Modo==='auto')return;
     const tarjeta=salida100?.querySelector('#conclusionF99');
     if(!tarjeta){if(detalles100)detalles100.hidden=true;return;}
     if(detalles100)detalles100.hidden=false;
