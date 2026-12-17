@@ -223,6 +223,16 @@
     .f96-ampliacion{border-top:1px solid #365a72;margin:5px 0 8px;padding-top:6px}
     .f96-ampliacion summary{cursor:pointer;color:#a6d9f4;font-size:.82rem;padding:4px 0}
     .f96-ampliacion p{font-size:.82rem;line-height:1.5;margin:6px 0}
+
+    /* Fase 97: una tarjeta única de decisión + contexto; resto consultable. */
+    .f97-confianza{border:0;border-top:1px solid #47728c;border-radius:0;background:transparent;padding:9px 0 0;margin:7px 0 0}
+    .f97-confianza h4{font-size:.87rem;margin:0 0 6px;color:#c5f0e2}
+    .f97-confianza .f90-fila{padding:5px 0;gap:8px;font-size:.79rem}
+    .f97-confianza .f90-fila strong{font-size:.79rem}
+    .f97-limitaciones{border-top:1px solid #36566d;margin-top:5px;padding-top:5px}
+    .f97-limitaciones summary{cursor:pointer;color:#a8daff;font-size:.76rem;padding:5px 0}
+    .f97-limitaciones p{font-size:.76rem!important;color:#c4d5e0!important;margin:5px 0!important}
+    @media(max-width:520px){.f97-confianza .f90-fila{align-items:flex-start}.f97-confianza .f90-fila strong{max-width:57%}}
 </style>
 </head>
 
@@ -233,7 +243,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 96</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 97</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4971,9 +4981,11 @@ function iniciarRadarF40(){
        (fecha89?'Fecha: '+fecha89+'.':'Fecha no verificable.'));
      // Fase 90: etiquetas cualitativas conservadoras, calculadas sobre fase 89.
      // El estado documental no es una medición cuantitativa del riesgo de dilución.
-     const resumen90=add('section','',caja85);resumen90.className='f90-resumen';
-     resumen90.setAttribute('aria-label','Resumen de confianza y límites');
-     add('h4','🧭 Resumen de confianza',resumen90);
+     // Fase 97: integrar las métricas de confianza en la MISMA tarjeta de
+     // conclusión. Se siguen calculando como antes, sin cambiar decision78.
+     const resumen90=add('section','',resumen96);resumen90.className='f90-resumen f97-confianza';
+     resumen90.setAttribute('aria-label','Confianza de la decisión y límites');
+     add('h4','🧭 Respaldo de la decisión',resumen90);
      const fila90=(etiqueta,valor)=>{
        const fila=add('div','',resumen90);fila.className='f90-fila';
        add('span',etiqueta,fila);add('strong',valor,fila);
@@ -4989,9 +5001,11 @@ function iniciarRadarF40(){
      fila90('🛡️ Dilución / SEC',situacionSec90);
      const puntosCalidad90=calidad89.filter(Boolean).length;
      fila90('🔎 Calidad de datos',puntosCalidad90===3?'3/3 comprobaciones':'Incompleta ('+puntosCalidad90+'/3)');
-     fila90('🎯 Decisión vigente',tipo86==='comprar'?'Valorar compra':
-       tipo86==='vender'?'Revisar venta':tipo86==='mantener'?'Mantener':'Esperar');
-     add('p','Señales favorables ≠ probabilidad de acierto. SEC pendiente o criba superada no significa riesgo de dilución bajo. Este cuadro resume la información disponible; no cambia el semáforo ni ejecuta operaciones.',resumen90).className='f90-nota';
+     // La decisión ya figura arriba, evitar duplicarla.
+     const limitaciones97=add('details','',resumen90);
+     limitaciones97.className='f97-limitaciones';
+     add('summary','ⓘ Cómo interpretar estos indicadores',limitaciones97);
+     add('p','Las señales favorables no son una probabilidad de acierto. Una criba SEC completada tampoco descarta nuevas emisiones o dilución. Las cifras reflejan solo los datos disponibles. La tarjeta no ejecuta operaciones ni cambia las reglas.',limitaciones97);
      // Fase 91: hoja de ruta condicional; presenta hechos observables.
      // No altera decision78, no garantiza cambios futuros de recomendación.
      const condiciones91=add('details','',caja85);condiciones91.className='f91-condiciones';
