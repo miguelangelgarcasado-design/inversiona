@@ -317,6 +317,19 @@
   .f105-prioridad strong{display:block;color:#e4f9ee}
   .f105-explicacion{padding:9px;border:1px solid #456f85;border-radius:9px;
     margin:10px 0;font-size:.81rem;color:#c5dbe5}
+
+/* Fase 106: comparativa compacta sin modificar clasificación de inversión. */
+.f106-resumen{margin:12px 0;padding:12px;border:1px solid #6f9bb2;border-radius:12px;background:#102e43}
+.f106-resumen h3{margin:0 0 7px!important;font-size:1rem}
+.f106-resumen p{font-size:.78rem;margin:5px 0!important;color:#c5dbe5}
+.f106-scroll{overflow-x:auto;max-width:100%;margin:8px 0;-webkit-overflow-scrolling:touch}
+.f106-tabla{border-collapse:collapse;min-width:540px;width:100%;font-size:.78rem;line-height:1.45}
+.f106-tabla th,.f106-tabla td{text-align:left;padding:9px 7px;border-bottom:1px solid #44657a;vertical-align:top}
+.f106-tabla th{font-weight:700;color:#e3f5f8;background:#1a435c;white-space:nowrap}
+.f106-tabla td{color:#e0eaf2}
+.f106-tabla td:first-child{font-weight:bold;white-space:nowrap}
+.f106-tabla small{display:block;color:#a8c9da;font-size:.73rem}
+.f106-resumen summary{cursor:pointer;color:#abdbf0;font-weight:650;font-size:.85rem}
 </style>
 </head>
 
@@ -327,7 +340,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 105</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 106</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4577,6 +4590,45 @@ function iniciarRadarF40(){
       p103(resumen103,'p').textContent=elegidas.length?
         'Hay empresas para estudiar, pero ninguna está validada automáticamente para comprar.':
         'Ninguna empresa supera todos los filtros de la lista corta. Las que están en observación necesitan más revisión.';
+      // Fase 106: comparación inicial de las empresas seleccionadas para estudio
+      // y de las que requieren vigilancia. Sin recalcular filtros ni asignar compras.
+      const comparativa106=p103(resumen103,'section','f106-resumen');
+      p103(comparativa106,'h3').textContent='📊 Comparar empresas de un vistazo · Fase 106';
+      p103(comparativa106,'p').textContent='Solo muestra las empresas para estudio y en observación de esta ejecución. Desliza la tabla horizontalmente en el móvil.';
+      const registros106=[...elegidas.map(x=>({x,estado:'Para estudio'})),
+        ...observacion.map(x=>({x,estado:'En observación'}))];
+      if(!registros106.length){
+        p103(comparativa106,'p').textContent='Sin empresas comparables en esta búsqueda. Revisa las descartadas y los motivos en los detalles.';
+      }else{
+        const marco106=p103(comparativa106,'div','f106-scroll');
+        marco106.setAttribute('role','region');
+        marco106.setAttribute('aria-label','Tabla comparativa de empresas');
+        marco106.setAttribute('tabindex','0');
+        const tabla106=p103(marco106,'table','f106-tabla');
+        const cab106=p103(tabla106,'thead');
+        const filaCab106=p103(cab106,'tr');
+        for(const titulo of ['Empresa','Estado','Cierre USD','Técnica','SEC','Motivo de revisión']){
+          const th=p103(filaCab106,'th');th.textContent=titulo;th.scope='col';
+        }
+        const cuerpo106=p103(tabla106,'tbody');
+        for(const {x,estado} of registros106){
+          const tr=p103(cuerpo106,'tr');
+          p103(tr,'td').textContent=String(x.simbolo||'Sin símbolo');
+          p103(tr,'td').textContent=estado;
+          const p=Number(x.precio);
+          const celdaP=p103(tr,'td');
+          celdaP.textContent=Number.isFinite(p)?p.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}):'No disponible';
+          p103(celdaP,'small').textContent=String(x.fecha||'Fecha no disponible');
+          const t=Number(x.puntuacion);
+          p103(tr,'td').textContent=Number.isFinite(t)?t+'/5':'Sin datos';
+          const sec=Number(x.sec?.cobertura);
+          p103(tr,'td').textContent=Number.isFinite(sec)?sec+'/6':'Pendiente';
+          p103(tr,'td').textContent=etiquetaMotivoF54(x)||'Pendiente de revisión';
+        }
+      }
+      const ayuda106=p103(comparativa106,'details');
+      p103(ayuda106,'summary').textContent='Cómo interpretar la comparación';
+      p103(ayuda106,'p').textContent='El orden y las puntuaciones son orientativos para investigar, no estiman probabilidades de subida. Los formularios de oferta no confirman por sí mismos emisiones. Los datos pueden estar desactualizados. Las empresas descartadas quedan en su desplegable inferior.';
       const seccion103=(titulo,items,tipo)=>{
         const seccion=p103(resumen103,'div');
         p103(seccion,'h3').textContent=titulo+' ('+items.length+')';
