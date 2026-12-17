@@ -250,6 +250,19 @@
     .f99-principal p,.f99-status p{margin:7px 0}
     .f99-principal small{color:#c3d4e0}
     .f99-analizar{margin:9px 5px 5px 0;background:#236e72!important}
+
+/* Fase 100: lectura directa en móvil; conserva todo el análisis avanzado. */
+.f100-overview{background:#123a49;border:2px solid #6cc9bc;padding:15px;border-radius:14px;color:#efffff;line-height:1.55;margin-bottom:12px}
+.f100-overview>strong{font-size:1.08rem;color:#c5f6e5}
+.f100-overview p{margin:8px 0 11px}
+.f100-contexto{border:1px solid #477189;border-radius:9px;padding:8px 11px;margin:9px 0;background:#112b43}
+.f100-contexto summary{cursor:pointer;color:#b9e8e8;font-size:.88rem;font-weight:650}
+.f100-hide-heading{font-size:1rem;margin:10px 0}
+.f100-primary{background:#246b68!important;border-color:#94dec5!important}
+#radarSalidaF40>p.f39-small{font-size:.77rem;line-height:1.45}
+#conclusionF99{scroll-margin-top:155px}
+#f100Inicio{scroll-margin-top:155px}
+@media(max-width:600px){.f39-screencard{padding:10px!important}.f100-overview{padding:12px}.f39-search input{font-size:16px}}
 </style>
 </head>
 
@@ -260,7 +273,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 99</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 100</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -277,23 +290,28 @@
 </div>
 <div id="resultadoBuscadorF39" class="f39-result" aria-live="polite" hidden></div>
 <div id="pantallaRadarF39" class="f39-screencard f39-screen" hidden>
-  <h2>🎯 Radar de oportunidades · Fase 65</h2>
+<div id="f100Inicio" class="f100-overview" aria-live="polite"><strong>🎯 Tu conclusión, primero</strong><p id="f100Estado">Busca una acción para analizarla. No se mostrarán como actuales las recomendaciones guardadas.</p><button class="f39-action" type="button" id="f100Detalles" hidden>Ver datos y documentos</button></div>
+  <h2 class="f100-hide-heading">🎯 Radar de oportunidades · Fase 65</h2>
   <p><strong>Preselección técnica:</strong> analiza hasta ocho símbolos que indiques <em>o</em> revisa automáticamente una lista inicial de 24 empresas. Muestra hasta dos candidatos de estudio, únicamente si superan los filtros de precio, cobertura SEC reciente y riesgo; puede mostrar uno o ninguno.</p>
   <label for="radarListaF40">Símbolo o símbolos a analizar (puedes introducir solo uno)</label>
-  <input class="f40-radar-input" id="radarListaF40" type="text" placeholder="Ejemplo: introduzca 2–8 tickers" autocomplete="off" />
+  <input class="f40-radar-input" id="radarListaF40" type="text" placeholder="Ejemplo: RXRX" autocomplete="off" />
   <label for="radarMaxF40">Precio máximo por acción (USD)</label>
   <input class="f40-radar-input" id="radarMaxF40" type="number" value="5" min="0.01" max="5" step="0.01" inputmode="decimal" />
   <button id="radarEjecutarF40" type="button" class="f39-action">🎯 Analizar y ver estado (1–8)</button>
   <button id="radarAutoF41" type="button" class="f39-action" style="margin-left:7px;background:#27644d">🔎 Buscar candidatos automáticamente</button>
+  <details class="f100-contexto"><summary>ⓘ Cómo funciona el Radar y sus limitaciones</summary>
   <p class="f39-small">La Fase 65 <strong>resume los riesgos pendientes de cada empresa, distingue oferta anunciada de emisión realizada y mantiene un registro manual separado de los datos automáticos. Mantiene los filtros vinculantes y distingue seleccionadas para estudio, empresas en observación documental y empresas excluidas por riesgo o datos insuficientes. Un formulario de oferta pendiente sigue bloqueando la selección, sin acreditar por sí solo una emisión</strong>. También explica el ranking de los candidatos: hasta ocho prefinalistas, diferencias técnicas, señales a favor y en contra y datos aún pendientes. No valida compras ni predice dilución. Si faltan datos comparables se indicará expresamente; no se estima la dilución futura. No son señales ni precios garantizados.</p>
   <p class="f39-small">La búsqueda automática revisa <strong>24 símbolos de una lista inicial predefinida</strong>, no todas las empresas del mercado. No necesitas escribir ningún ticker. Muestra cuántos ha consultado y los descartes. Los precios son de la última vela cerrada, no necesariamente actuales.</p>
+  </details>
   <div class="f98-accesos">
   <button type="button" class="f39-action" id="irDecisionF98">🎯 Ir a conclusión</button>
   <span class="f98-help">Puedes analizar una sola empresa. Los detalles quedan debajo.</span>
 </div>
 <div id="radarSalidaF40" aria-live="polite" style="margin-top:15px">Introduce símbolos para comenzar.</div>
+  <details class="f100-contexto"><summary>ⓘ Fuentes, filtros y advertencias técnicas</summary>
   <p class="f39-small">Fuente: velas diarias cerradas del endpoint /api/history, cuya disponibilidad depende de Yahoo Finance. La evaluación usa precio, RSI(14), medias móviles de 20 y 50 sesiones, MACD y volumen. Se exige liquidez estimada (volumen negociado en dólares) para la preselección.</p>
   <p class="f39-small"><strong>Limitación importante:</strong> la exploración automática utiliza únicamente una lista inicial predefinida, NO todas las empresas de NASDAQ y NYSE. También admite símbolos indicados por ti; el proveedor de velas tampoco verifica de forma suficiente su bolsa, valoración, resultados, deuda o futuras emisiones. La Fase 65 separa confianza y riesgo financiero, exige cobertura mínima, excluye datos antiguos y permite revisar la muestra limitada de formularios SEC recibida. Puede inspeccionar fragmentos limitados de documentos SEC a petición; no lee automáticamente todos los documentos, anexos ni descarta emisiones posteriores. No sustituye una auditoría financiera ni valida una compra. Si la función no está publicada o falla, los indicadores permanecerán pendientes; presentar documentos no equivale a validar una compra. Toda candidata queda <strong>pendiente de revisión fundamental, noticias y dilución</strong> antes de plantear una compra. Una cotización baja no equivale a una empresa barata. No emite órdenes, no altera posiciones ni las reglas 0/60 y no guarda estas búsquedas.</p>
+  </details>
 </div>
 <div id="pantallaInicioF39" class="f39-screencard f39-screen">
   <h2>👋 Tu centro de inversión</h2>
@@ -3894,9 +3912,10 @@ function iniciarInterfazF39(){
         '<strong>'+escapeHTML(a.nombre)+' ('+escapeHTML(a.ticker)+')</strong><div class="f39-small">'+
         'Cantidad: '+escapeHTML(n.toLocaleString('es-ES',a.ticker==='BTC'?{maximumFractionDigits:8}:undefined))+' · '+(resumenCostesF40.has(a.ticker)?'Precio medio calculado: '+escapeHTML(formatoNumero(resumenCostesF40.get(a.ticker).compraEUR))+' €'+(resumenCostesF40.get(a.ticker).provisional?' (provisional)':''):'Precio medio en cálculo; espera a que se actualice la cartera')+
         '</div><div class="f39-small">'+(regla?'Referencia compra: '+escapeHTML(regla.compra)+' · objetivo de venta: '+escapeHTML(regla.venta)+' ('+escapeHTML(a.moneda==='€'&&!a.cotizaUSD?'EUR':'USD')+')':'Sin objetivo registrado')+
-        '</div><div class="f39-small">'+escapeHTML(regla?.accion||'Sin recomendación predefinida')+'</div>'+
+        '</div><div class="f39-small">'+'Referencia histórica: '+escapeHTML(regla?.accion||'sin decisión registrada')+' · no es una señal actual.'+'</div>'+
         (a.ticker==='BTC'?'<aside style="margin:10px 0;padding:12px;background:#1a3348;color:#f1f6fc;border-left:3px solid #ffc45a;line-height:1.55"><strong style="color:#ffdc91">Bitcoin · Compra ejecutada el 08/12/2026</strong><br>0,01230506 BTC anteriores + 0,00113160 BTC comprados<br>Importe ejecutado · 50,00 €<br><small>El coste estimado incluye 1,00 € de comisión adicional según la vista previa. El justificante confirma las unidades y el importe, sin detallar el cargo de la comisión.</small></aside>':'')+
-        '<button class="f39-action" type="button" data-f39-abrir="'+escapeHTML(a.ticker)+'" style="margin-top:8px">Ver ficha completa y precio consultado</button></div>';
+        '<button class="f39-action f100-primary" type="button" data-f99-symbol="'+escapeHTML(a.ticker)+'" style="margin-top:8px">🎯 Analizar y ver estado</button> '+
+        '<button class="f39-action" type="button" data-f39-abrir="'+escapeHTML(a.ticker)+'" style="margin-top:8px">Ver cartera y posiciones</button></div>';
       }).join('')+extra.map(t=>'<div style="padding:10px">'+escapeHTML(t)+' · En seguimiento técnico experimental <button class="f39-action" type="button" data-f39-lab="1">Abrir laboratorio</button></div>').join('');
     irResultadoF40();
     // Fase 99: accesos independientes para revisar incluso empresas no seleccionadas.
@@ -4165,6 +4184,8 @@ function iniciarRadarF40(){
   const precioMax=Number(maximo.value);
   if(!Number.isFinite(precioMax)||precioMax<=0||precioMax>5){salida.textContent='El precio máximo debe ser mayor que 0 y no superar 5 USD.';return;}
   enCurso=true;boton.disabled=true;automatico.disabled=true;
+  const vista100=document.getElementById('f100Estado');
+  if(vista100)vista100.textContent='Consultando datos de '+lista.join(', ')+'. Se mostrará una evaluación prudente, aunque no superen los filtros.';
   const aprobadas=[],rechazadas=[];
   let consultadas=0;
   salida.textContent='Preparando consulta de '+lista.length+' símbolos. La búsqueda puede tardar; mantén la página abierta.';
@@ -4462,6 +4483,8 @@ function iniciarRadarF40(){
       '<p><strong>Siguiente paso:</strong> '+(focoX99?'Consultar los informes SEC y contrastar los riesgos antes de tomar decisiones.':'Comprobar el ticker, los datos de cotización y los filtros; no hay una recomendación actual suficiente.')+'</p>'+
       '<small>Esta ficha no es una orden ni asegura resultados. Las reglas históricas de cartera no sustituyen esta evaluación. '+
       'Los filtros de la lista corta permanecen intactos.</small></section>';
+    const estado100=document.getElementById('f100Estado');
+    if(estado100){estado100.textContent=(foco99?foco99+' · ':'')+(focoX99?.confianza?.candidato?'Seleccionada para estudio; compra no validada.':'No validada para compra / revisión pendiente.')+' '+(focoX99?'Cierre '+focoX99.precio.toFixed(2)+' USD, '+(focoX99.fecha||'fecha no disponible')+'. ':'')+'Consulta los motivos debajo; la documentación SEC continúa sujeta a revisión.';}
     salida.innerHTML=resumen99+'<strong>'+ (esAuto?'Exploración automática de lista inicial':'Análisis de símbolos introducidos') + ': '+elegidas.length+' seleccionadas (máximo 2)</strong>'+
       '<p class="f39-small">Examinados '+lista.length+' símbolos · cumplen precio y liquidez: '+aprobadas.length+' · descartados o sin datos: '+rechazadas.length+'. '+(esAuto?'Universo predefinido de 24 símbolos, NO barrido completo del mercado.':'Símbolos proporcionados por ti.')+'</p>'+
       '<p class="f39-small"><strong>🛡️ Fase 65: control vinculante de confianza.</strong> De '+prefinalistas.length+' prefinalistas, '+elegidas.length+' entran en la lista corta (máximo dos). Se requiere SEC consultada, al menos 4/6 comparaciones vigentes y clasificación de vigilancia o mejora parcial. Con menos datos, clasificación roja o error SEC, queda <strong>pendiente de información o en riesgo elevado</strong>, fuera de la lista corta. La ausencia de cifras NO significa menor riesgo. Además, cualquier formulario reciente S-1/S-3/424B de la muestra bloquea preventivamente la lista corta hasta contrastar si se ejecutó una emisión. Este filtro NO valida una compra ni revisa todas las cuentas, emisiones y noticias.</p>'+
@@ -5856,6 +5879,24 @@ function iniciarRadarF40(){
 cargarNoticias();
 window.addEventListener("DOMContentLoaded", ()=>{
   iniciarInterfazF39();iniciarRadarF40();iniciarControlesMemoriaF16();iniciarF19();iniciarF22();iniciarF34();cargarDatos();
+  const estado100=document.getElementById('f100Estado');
+  const detalles100=document.getElementById('f100Detalles');
+  const salida100=document.getElementById('radarSalidaF40');
+  if(detalles100)detalles100.addEventListener('click',()=>{
+    const tarjeta=salida100?.querySelector('#conclusionF99');
+    if(tarjeta)tarjeta.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+  if(salida100&&estado100){
+    new MutationObserver(()=>{
+      const tarjeta=salida100.querySelector('#conclusionF99');
+      if(!tarjeta){if(detalles100)detalles100.hidden=true;return;}
+      if(detalles100)detalles100.hidden=false;
+      const tipo=tarjeta.querySelector('.f99-estatus')?.textContent?.trim()||'Revisión pendiente';
+      const desc=tarjeta.querySelector('p')?.textContent?.trim()||'';
+      estado100.textContent=tipo+' · '+desc.slice(0,230)+(desc.length>230?'…':'');
+      document.getElementById('f100Inicio')?.scrollIntoView({behavior:'smooth',block:'start'});
+    }).observe(salida100,{childList:true});
+  }
   document.getElementById('irDecisionF98')?.addEventListener('click',()=>{
     const area=document.getElementById('radarSalidaF40');
     const tarjeta=area?.querySelector('#conclusionF99, .f85-decision');
