@@ -233,6 +233,15 @@
     .f97-limitaciones summary{cursor:pointer;color:#a8daff;font-size:.76rem;padding:5px 0}
     .f97-limitaciones p{font-size:.76rem!important;color:#c4d5e0!important;margin:5px 0!important}
     @media(max-width:520px){.f97-confianza .f90-fila{align-items:flex-start}.f97-confianza .f90-fila strong{max-width:57%}}
+
+    /* Fase 98: acceso rápido y menos listas visibles. */
+    .f98-accesos{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 12px}
+    #irDecisionF98{background:#236e72;border-color:#82c9bf;font-weight:700;min-height:44px}
+    .f98-help{color:#bed5df;font-size:12px}
+    .f98-avanzado{margin:10px 0 2px;padding:8px 10px;border:1px solid #52758a;border-radius:10px;background:#10293e}
+    .f98-avanzado>summary{cursor:pointer;color:#bceee1;font-weight:700;padding:5px 0;line-height:1.55}
+    .f98-avanzado>details{margin-top:8px}
+    #pantallaRadarF39>p.f39-small{font-size:12px;line-height:1.5}
 </style>
 </head>
 
@@ -243,7 +252,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Panel simplificado · Fase 97</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 98</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -270,7 +279,11 @@
   <button id="radarAutoF41" type="button" class="f39-action" style="margin-left:7px;background:#27644d">🔎 Buscar candidatos automáticamente</button>
   <p class="f39-small">La Fase 65 <strong>resume los riesgos pendientes de cada empresa, distingue oferta anunciada de emisión realizada y mantiene un registro manual separado de los datos automáticos. Mantiene los filtros vinculantes y distingue seleccionadas para estudio, empresas en observación documental y empresas excluidas por riesgo o datos insuficientes. Un formulario de oferta pendiente sigue bloqueando la selección, sin acreditar por sí solo una emisión</strong>. También explica el ranking de los candidatos: hasta ocho prefinalistas, diferencias técnicas, señales a favor y en contra y datos aún pendientes. No valida compras ni predice dilución. Si faltan datos comparables se indicará expresamente; no se estima la dilución futura. No son señales ni precios garantizados.</p>
   <p class="f39-small">La búsqueda automática revisa <strong>24 símbolos de una lista inicial predefinida</strong>, no todas las empresas del mercado. No necesitas escribir ningún ticker. Muestra cuántos ha consultado y los descartes. Los precios son de la última vela cerrada, no necesariamente actuales.</p>
-  <div id="radarSalidaF40" aria-live="polite" style="margin-top:15px">Introduce símbolos para comenzar.</div>
+  <div class="f98-accesos">
+  <button type="button" class="f39-action" id="irDecisionF98">🎯 Ir a conclusión</button>
+  <span class="f98-help">Primero la decisión. Los detalles quedan guardados debajo.</span>
+</div>
+<div id="radarSalidaF40" aria-live="polite" style="margin-top:15px">Introduce símbolos para comenzar.</div>
   <p class="f39-small">Fuente: velas diarias cerradas del endpoint /api/history, cuya disponibilidad depende de Yahoo Finance. La evaluación usa precio, RSI(14), medias móviles de 20 y 50 sesiones, MACD y volumen. Se exige liquidez estimada (volumen negociado en dólares) para la preselección.</p>
   <p class="f39-small"><strong>Limitación importante:</strong> la exploración automática utiliza únicamente una lista inicial predefinida, NO todas las empresas de NASDAQ y NYSE. También admite símbolos indicados por ti; el proveedor de velas tampoco verifica de forma suficiente su bolsa, valoración, resultados, deuda o futuras emisiones. La Fase 65 separa confianza y riesgo financiero, exige cobertura mínima, excluye datos antiguos y permite revisar la muestra limitada de formularios SEC recibida. Puede inspeccionar fragmentos limitados de documentos SEC a petición; no lee automáticamente todos los documentos, anexos ni descarta emisiones posteriores. No sustituye una auditoría financiera ni valida una compra. Si la función no está publicada o falla, los indicadores permanecerán pendientes; presentar documentos no equivale a validar una compra. Toda candidata queda <strong>pendiente de revisión fundamental, noticias y dilución</strong> antes de plantear una compra. Una cotización baja no equivale a una empresa barata. No emite órdenes, no altera posiciones ni las reglas 0/60 y no guarda estas búsquedas.</p>
 </div>
@@ -5092,6 +5105,15 @@ function iniciarRadarF40(){
        add('small','⚠️ Análisis documental incompleto o sin criba favorable; no se ha verificado toda la información necesaria.',detalle87);
      }
      add('small','Orientación automática basada en datos disponibles; no es una orden ni asegura resultados.',detalle87);
+     // Fase 98: agrupar las explicaciones repetidas bajo un único desplegable.
+     // El bloque de decisión y respaldo permanece a la vista sin alterar cálculos.
+     const avanzado98=add('details','',caja85);
+     avanzado98.className='f98-avanzado';
+     add('summary','📂 Ver análisis completo (técnico, SEC y advertencias)',avanzado98);
+     [ampliacion96,resumen89,condiciones91,senales88,detalle87].forEach(panel=>{
+       panel.open=false;
+       avanzado98.appendChild(panel);
+     });
      const cobertura = pendientes.size ? pendientes.size+' documento(s) pendientes de lectura.'
        : completa ? 'Muestra seleccionada revisada.' : buscado72 ? 'Cobertura parcial de los expedientes.' : 'Búsqueda adicional pendiente.';
      add('div','Documentación SEC · '+cobertura,final);
@@ -5795,7 +5817,22 @@ function iniciarRadarF40(){
 }
 
 cargarNoticias();
-window.addEventListener("DOMContentLoaded", ()=>{iniciarInterfazF39();iniciarRadarF40();iniciarControlesMemoriaF16();iniciarF19();iniciarF22();iniciarF34();cargarDatos();});
+window.addEventListener("DOMContentLoaded", ()=>{
+  iniciarInterfazF39();iniciarRadarF40();iniciarControlesMemoriaF16();iniciarF19();iniciarF22();iniciarF34();cargarDatos();
+  document.getElementById('irDecisionF98')?.addEventListener('click',()=>{
+    const area=document.getElementById('radarSalidaF40');
+    const tarjeta=area?.querySelector('.f85-decision');
+    if(tarjeta){
+      const sec=tarjeta.closest('details');
+      if(sec)sec.open=true;
+      tarjeta.scrollIntoView({behavior:'smooth',block:'start'});
+    }else{
+      const aviso=document.getElementById('radarSalidaF40');
+      if(aviso){aviso.scrollIntoView({behavior:'smooth',block:'start'});}
+      alert('Primero analiza una empresa y consulta su información SEC para generar la conclusión.');
+    }
+  });
+});
 </script>
 
 <div class="wrap">
