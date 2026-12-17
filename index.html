@@ -310,6 +310,13 @@
 .f104-orden{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}
 .f104-orden label{font-weight:650;color:#d4edea;font-size:.84rem}
 .f104-orden select{width:100%;min-height:44px;background:#1a4460;color:#fff;border:1px solid #82b8cd;border-radius:9px;padding:9px;font:inherit;font-size:.87rem}
+
+  /* Fase 105: prioridad de INVESTIGACIÓN, nunca ranking de compra. */
+  .f105-prioridad{font-size:.84rem;line-height:1.55;border-left:3px solid #78b9d1;
+    background:#14354b;padding:9px 11px;margin:9px 0;border-radius:4px 8px 8px 4px;color:#d9ecf4}
+  .f105-prioridad strong{display:block;color:#e4f9ee}
+  .f105-explicacion{padding:9px;border:1px solid #456f85;border-radius:9px;
+    margin:10px 0;font-size:.81rem;color:#c5dbe5}
 </style>
 </head>
 
@@ -320,7 +327,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 104</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 105</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -4577,14 +4584,35 @@ function iniciarRadarF40(){
         // Fase 104: la ordenación es exclusivamente visual: no altera los
         // filtros, la clasificación original ni los criterios del motor.
         const lista103=p103(seccion,'div');
+        // Prioridad para REVISAR, no para invertir: usa señales existentes.
+        // La criba financiera de aprobación sigue siendo inalterada.
+        const prioridad105=x=>{
+          const sec=Number(x.sec?.cobertura);
+          const tecnico=Number(x.puntuacion);
+          const secOk=Number.isFinite(sec)&&sec>=4;
+          const tecOk=Number.isFinite(tecnico)&&tecnico>=2;
+          const oferta=!!x.ofertaF53?.pendiente;
+          const error=!!x.sec?.errorConsulta;
+          const nivel=error?0:(secOk&&tecOk?2:secOk||tecOk?1:0);
+          const nombre=nivel===2?'Revisión prioritaria':nivel===1?'Revisión condicionada':'Completar datos primero';
+          const motivo=error?'La consulta SEC falló; hay que recuperarla antes de comparar.':
+            !secOk?'Completar cobertura SEC (mínimo descriptivo 4/6).':
+            oferta?'Verificar oferta/registro reciente y si hubo emisión realmente ejecutada.':
+            !tecOk?'Revisar las señales técnicas antes de profundizar.':
+            'Revisar documentación original y riesgos financieros no cubiertos.';
+          return {nivel,nombre,motivo,secOk,tecOk,oferta,error};
+        };
         let orden103='original';
         if(tipo==='observacion'){
+          const info=p103(seccion,'p','f105-explicacion');
+          info.textContent='Prioridad de investigación: agrupa por cobertura SEC (≥4/6) y al menos 2/5 filtros técnicos, sin considerar ninguna empresa apta para comprar. Las ofertas pendientes siguen requiriendo verificación.';
           const fila=p103(seccion,'div','f104-orden');
           const etiqueta=p103(fila,'label');etiqueta.textContent='Ordenar empresas en observación por:';
           const selector=p103(fila,'select');
           selector.setAttribute('aria-label','Orden de empresas en observación');
           for(const [clave,rotulo] of [
-            ['original','Orden del Radar'],['tecnica','Más señales técnicas'],
+            ['original','Orden del Radar'],['prioridad','Prioridad para investigar'],
+            ['tecnica','Más señales técnicas'],
             ['sec','Mayor cobertura SEC'],['precioAsc','Precio menor primero'],
             ['precioDesc','Precio mayor primero']]){
             const opcion=p103(selector,'option');opcion.value=clave;opcion.textContent=rotulo;
@@ -4601,6 +4629,7 @@ function iniciarRadarF40(){
             const indicadorSEC=x=>numero(x.sec?.cobertura);
             const comparador=(a,b)=>{
               let av=null,bv=null;
+              if(orden103==='prioridad') {av=prioridad105(a.x).nivel;bv=prioridad105(b.x).nivel;}
               if(orden103==='tecnica') {av=numero(a.x.puntuacion);bv=numero(b.x.puntuacion);}
               if(orden103==='sec') {av=indicadorSEC(a.x);bv=indicadorSEC(b.x);}
               if(orden103==='precioAsc'||orden103==='precioDesc') {av=numero(a.x.precio);bv=numero(b.x.precio);}
@@ -4619,6 +4648,12 @@ function iniciarRadarF40(){
           p103(ficha,'p').textContent='Último cierre '+x.precio.toFixed(2)+' USD ('+x.fecha+'). '+
             'Técnica '+x.puntuacion+'/5 · cobertura SEC '+(x.sec?.cobertura||0)+'/6.';
           p103(ficha,'p').textContent=etiquetaMotivoF54(x);
+          if(tipo==='observacion'){
+            const info105=prioridad105(x);
+            const aviso=p103(ficha,'div','f105-prioridad');
+            p103(aviso,'strong').textContent='🔎 '+info105.nombre+' · NO es recomendación de compra';
+            p103(aviso,'span').textContent=info105.motivo;
+          }
           const b=p103(ficha,'button','f39-action');
           b.type='button'; b.textContent='Ver informe de '+x.simbolo;
           b.addEventListener('click',()=>{
