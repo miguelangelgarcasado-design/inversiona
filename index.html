@@ -351,7 +351,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 109</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 110</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -475,6 +475,24 @@
     <details style="margin-top:10px"><summary style="cursor:pointer;color:#afdef0">Qué falta para cerrar esta prueba</summary>
       <p>Comprobar una alerta de prueba con un precio controlado, sin avisos reales; validar reglas de compra/venta, zona horaria, deduplicación y comportamiento en segundo plano. Verificar una búsqueda automática y el motivo de los descartes. Las notificaciones del sistema y la voz requieren una prueba independiente con permisos explícitos.</p>
     </details>
+  </section>
+
+  <section id="revisionBetaF110" class="card" style="border:1px solid #6b9cad;background:#10273e;line-height:1.55" aria-label="Revisión final beta">
+    <h2>🧪 Revisión de cierre de beta · Fase 110</h2>
+    <p>Esta revisión distingue lo <strong>visible en este dispositivo</strong> de las pruebas independientes pendientes. No certifica cotizaciones, rendimiento, notificaciones ni sincronización.</p>
+    <button id="verificarBetaF110" type="button" class="f39-action">🔎 Revisar estado de la beta</button>
+    <div id="resultadoBetaF110" role="status" aria-live="polite" style="margin-top:12px">Pulsa «Revisar estado de la beta» para inspeccionar esta sesión.</div>
+    <details style="margin-top:12px"><summary style="cursor:pointer;color:#a8e7d4;font-weight:700">📋 Pruebas que impiden declarar la beta terminada</summary>
+      <ul>
+        <li>Validar los cargos en EUR de las posiciones con coste provisional, especialmente IREN, mediante los justificantes del bróker.</li>
+        <li>Contrastar precios, velas, cambios de divisa e indicadores con una fuente independiente y comprobar el comportamiento tras un cierre de mercado.</li>
+        <li>Probar alertas de precios con valores controlados, frecuencia y deduplicación, sin emitir órdenes reales.</li>
+        <li>Probar las notificaciones push y los avisos por voz con permisos explícitos, tanto en primer plano como con la app cerrada.</li>
+        <li>Reabrir la app y comprobar persistencia, copia de seguridad y restauración en otro dispositivo sin sobrescribir datos reales.</li>
+        <li>Verificar nuevamente la búsqueda automática y los motivos de observación y descarte.</li>
+      </ul>
+    </details>
+    <p class="muted" style="font-size:13px">La beta solo podrá darse por cerrada tras superar estas pruebas. Esta pantalla no modifica posiciones, órdenes, alertas ni reglas.</p>
   </section>
 
   <div class="card" id="memoriaDecisionesCard" style="border:1px solid #587b9d;">
@@ -6421,6 +6439,50 @@ window.addEventListener('DOMContentLoaded',iniciarControlF109);
     </div>
   </div>
 </div>
+
+
+<script>
+/* Fase 110: inspección de la interfaz, sin servicios externos ni efectos en cartera. */
+(function(){
+  function inspeccionarF110(){
+    const salida=document.getElementById('resultadoBetaF110');
+    if(!salida)return;
+    salida.replaceChildren();
+    const agregar=(nombre,estado,detalle)=>{
+      const p=document.createElement('p');p.style.cssText='padding:8px 0;border-bottom:1px solid #38566d;margin:0';
+      const b=document.createElement('strong');b.textContent=nombre+': '+estado;
+      p.appendChild(b);
+      if(detalle){const d=document.createElement('span');d.textContent=' — '+detalle;p.appendChild(d);}
+      salida.appendChild(p);
+    };
+    const cartera=document.getElementById('valorCartera')?.textContent?.trim()||'';
+    const carteraLista=document.getElementById('resumenPosiciones')?.textContent?.trim()||'';
+    const hayCartera=/\d/.test(cartera)&&!/calculando|error/i.test(cartera);
+    agregar('Cartera',hayCartera?'visible':'pendiente','Importes sin auditoría de operaciones ni divisas.');
+    const panelCostes=document.getElementById('revisionCostesF107');
+    agregar('Control de costes',panelCostes?'disponible':'no encontrado','IREN y demás costes provisionales siguen pendientes de justificante; no se modifican.');
+    const control108=[...document.querySelectorAll('h3')].some(h=>h.textContent.includes('Control de cotizaciones e indicadores'));
+    agregar('Cotizaciones e indicadores',control108?'panel visible':'panel aún no cargado','La visualización no valida la hora de negociación ni la integridad de las velas.');
+    const alertas=document.getElementById('alertasDinamicas')?.textContent?.trim()||'';
+    const alertaVisible=!!alertas&&!/^(cargando|sin datos)/i.test(alertas);
+    agregar('Alertas en pantalla',alertaVisible?'contenido visible':'pendiente','No verifica disparadores, push, voz ni segundo plano.');
+    const noticias=document.getElementById('noticiasDinamicas')?.textContent?.trim()||'';
+    agregar('Noticias',noticias&&!/^cargando/i.test(noticias)?'contenido visible':'pendiente','Actualidad, traducción y fuentes no certificadas.');
+    const radar=document.getElementById('radarSalidaF40');
+    const radarTexto=radar?.textContent||'';
+    const radarEjecuto=/Exploración automática de lista inicial|Resultado de la búsqueda automática|Símbolos examinados/i.test(radarTexto);
+    agregar('Radar automático',radarEjecuto?'resultado en esta sesión':'pendiente de ejecución','Se deben comprobar las empresas seleccionadas, descartadas y sus motivos.');
+    agregar('Notificaciones y voz','SIN VALIDAR','Esta página no comprueba permisos, entrega push ni reproducción de voz con la app cerrada.');
+    agregar('Persistencia entre dispositivos','SIN VALIDAR','No se comprueba sincronización ni restauración; conserva copias antes de cambios.');
+    const estado=document.createElement('p');estado.style.cssText='font-weight:700;color:#f5d6a0;margin-top:12px';
+    estado.textContent='Resultado: beta en pruebas, NO certificada. Los elementos visibles no sustituyen las pruebas independientes.';
+    salida.appendChild(estado);
+  }
+  document.addEventListener('DOMContentLoaded',()=>{
+    document.getElementById('verificarBetaF110')?.addEventListener('click',inspeccionarF110);
+  });
+})();
+</script>
 
 </body>
 </html>
