@@ -351,7 +351,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 110</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 111</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -477,7 +477,21 @@
     </details>
   </section>
 
-  <section id="revisionBetaF110" class="card" style="border:1px solid #6b9cad;background:#10273e;line-height:1.55" aria-label="Revisión final beta">
+  
+<section class="card" id="f111Avisos" style="border:1px solid #6a9caa;background:#10273e;line-height:1.55" aria-label="Pruebas de notificación y voz">
+  <h2>🔔 Prueba de notificaciones y voz · Fase 111</h2>
+  <p>Pruebas locales iniciadas por ti. <strong>No se enviarán alertas bursátiles reales</strong> ni se activará un servicio de avisos en segundo plano.</p>
+  <div id="f111Estado" role="status" aria-live="polite" style="padding:10px;border:1px solid #466a80;border-radius:10px;margin:10px 0">Pulsa «Comprobar compatibilidad» para revisar los permisos y funciones disponibles.</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button id="f111Diagnosticar" type="button" class="f39-action">🔎 Comprobar compatibilidad</button>
+    <button id="f111Notificar" type="button" class="f39-action">🔔 Enviar aviso de prueba</button>
+    <button id="f111Voz" type="button" class="f39-action">🔊 Probar voz en español</button>
+    <button id="f111Silenciar" type="button" class="f39-action">⏹ Detener voz</button>
+  </div>
+  <p class="muted" style="font-size:.84rem;margin-top:12px">Un aviso mostrado mientras utilizas la app <strong>no demuestra</strong> que llegarán notificaciones con la app cerrada. Para ello faltan la suscripción push, el servidor emisor y una prueba real de entrega. La voz con la app cerrada tampoco está implementada.</p>
+</section>
+
+<section id="revisionBetaF110" class="card" style="border:1px solid #6b9cad;background:#10273e;line-height:1.55" aria-label="Revisión final beta">
     <h2>🧪 Revisión de cierre de beta · Fase 110</h2>
     <p>Esta revisión distingue lo <strong>visible en este dispositivo</strong> de las pruebas independientes pendientes. No certifica cotizaciones, rendimiento, notificaciones ni sincronización.</p>
     <button id="verificarBetaF110" type="button" class="f39-action">🔎 Revisar estado de la beta</button>
@@ -6481,6 +6495,73 @@ window.addEventListener('DOMContentLoaded',iniciarControlF109);
   document.addEventListener('DOMContentLoaded',()=>{
     document.getElementById('verificarBetaF110')?.addEventListener('click',inspeccionarF110);
   });
+})();
+</script>
+
+
+<script>
+/* Fase 111: diagnóstico local y prueba por pulsación explícita. No instala
+   suscripciones ni guarda tokens y no crea avisos financieros. */
+(function(){
+ const el=()=>document.getElementById('f111Estado');
+ const pintar=(items)=>{const a=el();if(!a)return;a.replaceChildren();items.forEach(v=>{const p=document.createElement('p');p.style.margin='6px 0';p.textContent=v;a.appendChild(p)});};
+ async function registro(){
+   if(!('serviceWorker' in navigator))return null;
+   try{return await navigator.serviceWorker.getRegistration();}catch(_){return null;}
+ }
+ async function estado(){
+   const seguro=window.isSecureContext;
+   const notif='Notification' in window;
+   const permiso=notif?Notification.permission:'no compatible';
+   const reg=await registro();
+   let suscripcion='no disponible';
+   if(reg?.pushManager){try{suscripcion=(await reg.pushManager.getSubscription())?'presente (entrega no probada)':'no configurada';}catch(_){suscripcion='no verificable';}}
+   const standalone=window.matchMedia?.('(display-mode: standalone)')?.matches||window.navigator.standalone===true;
+   pintar([
+     'Conexión segura HTTPS: '+(seguro?'sí':'no'),
+     'Instalada en pantalla de inicio (modo independiente): '+(standalone?'sí':'no o no detectable'),
+     'Permiso de notificaciones: '+permiso,
+     'Service Worker activo para esta página: '+(reg?.active?'sí':'no detectado'),
+     'Suscripción push: '+suscripcion,
+     'Voz del navegador: '+('speechSynthesis' in window?'disponible para prueba':'no compatible'),
+     'Avisos con la app cerrada: NO validados; falta prueba completa del emisor push.'
+   ]);
+ }
+ async function probarAviso(){
+   if(!window.isSecureContext){pintar(['No se puede probar: la página requiere HTTPS.']);return;}
+   if(!('Notification' in window)){pintar(['El navegador no expone notificaciones. En iPhone, prueba desde la app web añadida a la pantalla de inicio, si es compatible.']);return;}
+   let permiso=Notification.permission;
+   if(permiso==='default'){
+     try{permiso=await Notification.requestPermission();}catch(e){pintar(['No se pudo solicitar permiso: '+(e.message||'error')]);return;}
+   }
+   if(permiso!=='granted'){pintar(['Permiso '+permiso+'. No se envió ningún aviso.']);return;}
+   const reg=await registro();
+   if(!reg?.active||!reg.showNotification){pintar(['Permiso concedido, pero no se detecta un Service Worker activo capaz de mostrar avisos en esta app. No se envió ningún aviso; no se modificó el proyecto.']);return;}
+   try{
+     await reg.showNotification('InversiónIA · Prueba local',{body:'Notificación de prueba solicitada desde la aplicación. No es una alerta bursátil.',tag:'inversionia-prueba-f111',icon:'./icon-192.png'});
+     pintar(['Se ha solicitado al sistema una notificación LOCAL de prueba. Confirma si la has recibido. Esto no prueba la recepción con la aplicación cerrada ni el envío desde un servidor.']);
+   }catch(e){pintar(['No se ha podido mostrar la prueba: '+(e.message||'error desconocido')]);}
+ }
+ function voz(){
+   if(!('speechSynthesis' in window)){pintar(['La síntesis de voz no está disponible en este navegador.']);return;}
+   try{
+     speechSynthesis.cancel();
+     const m=new SpeechSynthesisUtterance('Prueba de voz de Inversión IA. Este mensaje no es una alerta de inversión.');
+     m.lang='es-ES';m.rate=0.93;
+     const opciones=speechSynthesis.getVoices().filter(v=>v.lang?.toLowerCase().startsWith('es'));
+     const femenina=opciones.find(v=>/monica|mónica|paulina|lucia|lucía|helena|maria|maría|sofia|sofía|female/i.test(v.name));
+     if(femenina)m.voice=femenina;else if(opciones[0])m.voice=opciones[0];
+     m.onerror=()=>pintar(['El dispositivo no ha podido reproducir la voz de prueba.']);
+     m.onstart=()=>pintar(['Se está reproduciendo la prueba en español. La voz exacta depende de las voces instaladas en el iPhone.']);
+     speechSynthesis.speak(m);
+   }catch(e){pintar(['No se ha podido iniciar la voz: '+(e.message||'error')]);}
+ }
+ document.addEventListener('DOMContentLoaded',()=>{
+   document.getElementById('f111Diagnosticar')?.addEventListener('click',estado);
+   document.getElementById('f111Notificar')?.addEventListener('click',probarAviso);
+   document.getElementById('f111Voz')?.addEventListener('click',voz);
+   document.getElementById('f111Silenciar')?.addEventListener('click',()=>{if('speechSynthesis' in window)speechSynthesis.cancel();pintar(['Voz detenida.']);});
+ });
 })();
 </script>
 
