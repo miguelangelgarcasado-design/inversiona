@@ -351,7 +351,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 113</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 114</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -501,6 +501,19 @@
  <details style="margin-top:12px"><summary style="cursor:pointer;color:#abecdf;font-weight:700">Qué falta para los avisos automáticos</summary>
   <p>1. Claves VAPID: la pública en la aplicación y la privada únicamente en el servidor. 2. Registrar de forma segura una suscripción push del iPhone. 3. Crear un emisor autorizado que consulte precios con frecuencia definida, valide reglas y evite duplicados. 4. Probar recepción con la aplicación cerrada. La voz automática en segundo plano no está garantizada por iOS.</p>
  </details>
+</section>
+
+<section id="f114Push" class="card" style="border:1px solid #6ab3a0;background:#102e40;line-height:1.55" aria-label="Registro seguro de avisos push">
+ <h2>📲 Registro push del iPhone · Fase 114</h2>
+ <p>Prepara una <strong>suscripción voluntaria</strong> para este dispositivo. Primero debe configurarse el servidor de Cloudflare. No hay envío remoto ni vigilancia bursátil automática en esta fase.</p>
+ <button id="f114Comprobar" class="f39-action" type="button">🔎 Comprobar servidor push</button>
+ <div style="margin-top:12px"><label for="f114Codigo"><strong>Código privado de vinculación</strong> (configurado en Cloudflare, no es tu contraseña de GitHub)</label>
+ <input id="f114Codigo" type="password" autocomplete="off" placeholder="Código de vinculación" style="display:block;max-width:100%;margin:7px 0;padding:12px;background:#193550;color:white;border:1px solid #688ba0;border-radius:8px" /></div>
+ <button id="f114Suscribir" class="f39-action" type="button">🔔 Registrar este iPhone</button>
+ <button id="f114Eliminar" class="f39-action" type="button">🗑️ Retirar suscripción</button>
+ <div id="f114Estado" role="status" aria-live="polite" style="margin-top:12px;border:1px solid #507c88;border-radius:9px;padding:12px">Pendiente de comprobación del servidor.</div>
+ <details style="margin-top:12px"><summary style="cursor:pointer;color:#abecdf;font-weight:700">Qué hace y qué no hace esta fase</summary>
+ <p>La clave privada VAPID queda exclusivamente en el servidor. El código de vinculación se usa una sola vez por operación y no se guarda en el navegador. La suscripción contiene una dirección técnica push y claves públicas; no se transmite tu cartera. Esta fase almacena una suscripción opcional, <strong>NO</strong> envía alertas remotas, comprueba precios ni garantiza avisos con la app cerrada. Es necesario configurar después un emisor autorizado y probar su entrega.</p></details>
 </section>
 
 <section id="revisionBetaF110" class="card" style="border:1px solid #6b9cad;background:#10273e;line-height:1.55" aria-label="Revisión final beta">
@@ -6647,5 +6660,71 @@ window.addEventListener('DOMContentLoaded',iniciarControlF109);
 })();
 </script>
 
+<script>
+/* Fase 114 · Registro voluntario y seguro de la suscripción. */
+(function(){
+ const $=id=>document.getElementById(id);
+ const escribir=msg=>{const el=$('f114Estado');if(el)el.textContent=msg;};
+ const api='/api/push-config';
+ function keyBytes(s){const base=s.replace(/-/g,'+').replace(/_/g,'/');const raw=atob(base+'='.repeat((4-base.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
+ async function config(){
+   const r=await fetch(api,{cache:'no-store',credentials:'same-origin'});
+   const j=await r.json().catch(()=>({}));
+   if(!r.ok||!j.ready)throw new Error(j.message||'Servidor aún no configurado. Faltan la clave pública VAPID, el código de vinculación o la base KV de Cloudflare.');
+   if(!/^[A-Za-z0-9_-]{80,90}$/.test(j.publicKey||''))throw new Error('Clave pública VAPID inválida o no publicada.');
+   return j;
+ }
+ async function comprobar(){
+   escribir('Comprobando configuración de Cloudflare…');
+   try{
+     const j=await config();
+     const reg=await navigator.serviceWorker?.getRegistration('./');
+     if(!reg?.active||!reg.pushManager)throw new Error('Service Worker o PushManager no disponible. Abre InversiónIA desde la pantalla de inicio.');
+     const sub=await reg.pushManager.getSubscription();
+     escribir('✅ Servidor preparado. Permiso: '+(Notification.permission||'desconocido')+'. Receptor: activo. Suscripción en este iPhone: '+(sub?'presente':'pendiente')+'. No se han enviado avisos remotos.');
+   }catch(e){escribir('⚠️ '+(e.message||String(e)));}
+ }
+ async function registrar(){
+   const btn=$('f114Suscribir');btn.disabled=true;
+   try{
+     if(!window.isSecureContext||!('serviceWorker' in navigator)||!('Notification' in window))throw new Error('Se requiere HTTPS, Service Worker y compatibilidad con notificaciones.');
+     if(Notification.permission!=='granted')throw new Error('Concede primero el permiso de notificaciones desde la prueba local.');
+     const codigo=$('f114Codigo').value.trim();
+     if(codigo.length<16)throw new Error('Introduce el código privado de vinculación de al menos 16 caracteres configurado en Cloudflare.');
+     const cfg=await config();
+     const reg=await navigator.serviceWorker.ready;
+     if(!reg.pushManager)throw new Error('Este dispositivo no ofrece PushManager.');
+     let sub=await reg.pushManager.getSubscription();
+     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(cfg.publicKey)});
+     const r=await fetch('/api/push-subscribe',{method:'POST',headers:{'Content-Type':'application/json','X-InversionIA-Pairing':codigo},body:JSON.stringify(sub.toJSON()),credentials:'same-origin',cache:'no-store'});
+     const result=await r.json().catch(()=>({}));
+     if(!r.ok)throw new Error(result.message||'No se pudo guardar la suscripción en Cloudflare.');
+     escribir('✅ Suscripción guardada en Cloudflare para este iPhone. No se han enviado avisos remotos ni se ha iniciado vigilancia de precios.');
+   }catch(e){escribir('⚠️ '+(e.message||String(e)));}
+   finally{$('f114Codigo').value='';btn.disabled=false;}
+ }
+ async function retirar(){
+   const btn=$('f114Eliminar');btn.disabled=true;
+   try{
+     const codigo=$('f114Codigo').value.trim();
+     if(codigo.length<16)throw new Error('Introduce el código de vinculación para retirar la suscripción del servidor.');
+     const reg=await navigator.serviceWorker?.getRegistration('./');
+     const sub=await reg?.pushManager?.getSubscription();
+     if(!sub)throw new Error('Este iPhone no tiene suscripción activa.');
+     const r=await fetch('/api/push-subscribe',{method:'DELETE',headers:{'Content-Type':'application/json','X-InversionIA-Pairing':codigo},body:JSON.stringify({endpoint:sub.endpoint}),credentials:'same-origin',cache:'no-store'});
+     const data=await r.json().catch(()=>({}));
+     if(!r.ok)throw new Error(data.message||'No se pudo borrar del servidor.');
+     await sub.unsubscribe();
+     escribir('✅ Suscripción retirada del servidor y del iPhone.');
+   }catch(e){escribir('⚠️ '+(e.message||String(e)));}
+   finally{$('f114Codigo').value='';btn.disabled=false;}
+ }
+ document.addEventListener('DOMContentLoaded',()=>{
+   $('f114Comprobar')?.addEventListener('click',comprobar);
+   $('f114Suscribir')?.addEventListener('click',registrar);
+   $('f114Eliminar')?.addEventListener('click',retirar);
+ });
+})();
+</script>
 </body>
 </html>
