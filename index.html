@@ -351,7 +351,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 112</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 113</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -491,6 +491,16 @@
   </div>
   <p class="muted" style="font-size:.84rem;margin-top:12px">Un aviso mostrado mientras utilizas la app <strong>no demuestra</strong> que llegarán notificaciones con la app cerrada. Para ello faltan la suscripción push, el servidor emisor y una prueba real de entrega. La voz con la app cerrada tampoco está implementada.</p>
 <p class="muted" style="font-size:.85rem">Fase 112: activa un Service Worker de prueba solo si no existe uno activo. Necesitas subir también el archivo <code>inversionia-notify-sw.js</code> a la misma carpeta que <code>index.html</code>. No configura push remoto ni notificaciones automáticas con la app cerrada.</p>
+</section>
+
+<section id="f113Push" class="card" style="border:1px solid #60a5a2;background:#102e40;line-height:1.55" aria-label="Preparación de notificaciones push">
+ <h2>📲 Preparación de avisos con la app cerrada · Fase 113</h2>
+ <p>La notificación <strong>local</strong> ya se ha probado. Este panel comprueba si el receptor push está actualizado y qué componentes faltan para recibir avisos <strong>desde un servidor</strong>. No activa alertas financieras ni envía datos de tu cartera.</p>
+ <button id="f113Verificar" type="button" class="f39-action">🔎 Comprobar preparación push</button>
+ <div id="f113Estado" role="status" aria-live="polite" style="padding:12px;border:1px solid #507c88;border-radius:10px;margin-top:12px">Pendiente de comprobación.</div>
+ <details style="margin-top:12px"><summary style="cursor:pointer;color:#abecdf;font-weight:700">Qué falta para los avisos automáticos</summary>
+  <p>1. Claves VAPID: la pública en la aplicación y la privada únicamente en el servidor. 2. Registrar de forma segura una suscripción push del iPhone. 3. Crear un emisor autorizado que consulte precios con frecuencia definida, valide reglas y evite duplicados. 4. Probar recepción con la aplicación cerrada. La voz automática en segundo plano no está garantizada por iOS.</p>
+ </details>
 </section>
 
 <section id="revisionBetaF110" class="card" style="border:1px solid #6b9cad;background:#10273e;line-height:1.55" aria-label="Revisión final beta">
@@ -6593,6 +6603,47 @@ window.addEventListener('DOMContentLoaded',iniciarControlF109);
       aviso('No se pudo activar el servicio. Verifica que inversionia-notify-sw.js está en la misma carpeta que index.html y publicado por HTTPS. Detalle: '+(err?.message||err));
     }finally{boton.disabled=false}
   });
+})();
+</script>
+
+
+<script>
+/* Fase 113: diagnóstico explícito, sin crear suscripciones ni transmitir datos. */
+(function(){
+ const salida=()=>document.getElementById('f113Estado');
+ const pintar=(frases)=>{const s=salida();if(!s)return;s.replaceChildren();frases.forEach(frase=>{const p=document.createElement('p');p.style.margin='6px 0';p.textContent=frase;s.appendChild(p);});};
+ async function verificar(){
+  const boton=document.getElementById('f113Verificar');if(boton)boton.disabled=true;
+  try{
+   const swCompatible='serviceWorker' in navigator;
+   const permiso=('Notification' in window)?Notification.permission:'no disponible';
+   const registro=swCompatible?await navigator.serviceWorker.getRegistration('./'):null;
+   let version='No confirmada';
+   if(registro?.active && typeof MessageChannel!=='undefined'){
+     try{
+       version=await new Promise(resolve=>{
+         const canal=new MessageChannel();
+         const t=setTimeout(()=>{canal.port1.close();resolve('No confirmada (servicio anterior o sin respuesta)');},2200);
+         canal.port1.onmessage=e=>{clearTimeout(t);canal.port1.close();resolve(e.data?.version||'No confirmada');};
+         registro.active.postMessage({type:'INVERSIONIA_F113_VERSION'},[canal.port2]);
+       });
+     }catch(_){version='No confirmada';}
+   }
+   let subs='No configurada';
+   if(registro?.pushManager){try{subs=(await registro.pushManager.getSubscription())?'Existe, entrega no probada':'No configurada';}catch(_){subs='No verificable';}}
+   const nueva=version==='113';
+   pintar([
+     'Permiso del iPhone: '+permiso+'.',
+     'Service Worker activo: '+(registro?.active?'Sí':'No')+'.',
+     'Receptor de fase 113: '+(nueva?'Actualizado':'Sin confirmar')+' (versión: '+version+').',
+     'Suscripción push del dispositivo: '+subs+'.',
+     'Emisor remoto y vigilancia de precios: NO configurados en esta fase.',
+     nueva?'Receptor listo para continuar con la integración. Aún NO llegan alertas con la aplicación cerrada.':'Si el receptor no figura actualizado, comprueba que has sustituido inversionia-notify-sw.js en GitHub y publicado los cambios.'
+   ]);
+  }catch(e){pintar(['No se pudo completar el diagnóstico: '+(e?.message||String(e))]);}
+  finally{if(boton)boton.disabled=false;}
+ }
+ document.addEventListener('DOMContentLoaded',()=>document.getElementById('f113Verificar')?.addEventListener('click',verificar));
 })();
 </script>
 
