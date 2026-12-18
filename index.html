@@ -351,7 +351,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 111</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 112</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -484,11 +484,13 @@
   <div id="f111Estado" role="status" aria-live="polite" style="padding:10px;border:1px solid #466a80;border-radius:10px;margin:10px 0">Pulsa «Comprobar compatibilidad» para revisar los permisos y funciones disponibles.</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button id="f111Diagnosticar" type="button" class="f39-action">🔎 Comprobar compatibilidad</button>
+    <button id="f112Activar" type="button" class="f39-action">🛠️ Activar avisos locales</button>
     <button id="f111Notificar" type="button" class="f39-action">🔔 Enviar aviso de prueba</button>
     <button id="f111Voz" type="button" class="f39-action">🔊 Probar voz en español</button>
     <button id="f111Silenciar" type="button" class="f39-action">⏹ Detener voz</button>
   </div>
   <p class="muted" style="font-size:.84rem;margin-top:12px">Un aviso mostrado mientras utilizas la app <strong>no demuestra</strong> que llegarán notificaciones con la app cerrada. Para ello faltan la suscripción push, el servidor emisor y una prueba real de entrega. La voz con la app cerrada tampoco está implementada.</p>
+<p class="muted" style="font-size:.85rem">Fase 112: activa un Service Worker de prueba solo si no existe uno activo. Necesitas subir también el archivo <code>inversionia-notify-sw.js</code> a la misma carpeta que <code>index.html</code>. No configura push remoto ni notificaciones automáticas con la app cerrada.</p>
 </section>
 
 <section id="revisionBetaF110" class="card" style="border:1px solid #6b9cad;background:#10273e;line-height:1.55" aria-label="Revisión final beta">
@@ -6562,6 +6564,35 @@ window.addEventListener('DOMContentLoaded',iniciarControlF109);
    document.getElementById('f111Voz')?.addEventListener('click',voz);
    document.getElementById('f111Silenciar')?.addEventListener('click',()=>{if('speechSynthesis' in window)speechSynthesis.cancel();pintar(['Voz detenida.']);});
  });
+})();
+</script>
+
+
+<script>
+/* Fase 112. Instalación local por gesto explícito, sin modificar datos bursátiles. */
+(function(){
+  const boton=document.getElementById('f112Activar');
+  const salida=document.getElementById('f111Estado');
+  if(!boton || !salida)return;
+  function aviso(s){const p=document.createElement('p');p.textContent=s;salida.replaceChildren(p)}
+  boton.addEventListener('click',async()=>{
+    boton.disabled=true;
+    try{
+      if(!window.isSecureContext || !('serviceWorker' in navigator)){
+        aviso('Este dispositivo o conexión no permite activar un Service Worker en esta página.');return;
+      }
+      let reg=await navigator.serviceWorker.getRegistration();
+      if(!reg?.active){
+        reg=await navigator.serviceWorker.register('./inversionia-notify-sw.js',{scope:'./'});
+        await navigator.serviceWorker.ready;
+      }
+      const activo=!!reg?.active;
+      aviso(activo ? '✅ Service Worker activo. Pulsa ahora «Enviar aviso de prueba». El permiso debe estar concedido.' :
+        'El Service Worker se ha registrado, pero aún no figura activo. Cierra y vuelve a abrir la app para comprobarlo.');
+    }catch(err){
+      aviso('No se pudo activar el servicio. Verifica que inversionia-notify-sw.js está en la misma carpeta que index.html y publicado por HTTPS. Detalle: '+(err?.message||err));
+    }finally{boton.disabled=false}
+  });
 })();
 </script>
 
