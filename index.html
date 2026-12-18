@@ -351,7 +351,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 108</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 109</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -466,6 +466,16 @@
       <span class="muted">Cargando alertas...</span>
     </div>
   </div>
+
+  <section id="f109Control" class="card" style="border:1px solid #6b9cab;background:#10273e;line-height:1.55" aria-label="Comprobación de alertas y Radar">
+    <h2>🧪 Comprobación de alertas y Radar · Fase 109</h2>
+    <p class="muted">Esta prueba comprueba qué se ha mostrado en la sesión. No crea alertas, no envía notificaciones ni ejecuta operaciones. Una alerta dentro de la pantalla no demuestra que funcionen los avisos push o de voz.</p>
+    <button id="f109Revisar" type="button" class="f39-action">🔎 Comprobar ahora</button>
+    <div id="f109Estado" role="status" aria-live="polite" style="margin-top:12px">Pendiente de comprobación.</div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;color:#afdef0">Qué falta para cerrar esta prueba</summary>
+      <p>Comprobar una alerta de prueba con un precio controlado, sin avisos reales; validar reglas de compra/venta, zona horaria, deduplicación y comportamiento en segundo plano. Verificar una búsqueda automática y el motivo de los descartes. Las notificaciones del sistema y la voz requieren una prueba independiente con permisos explícitos.</p>
+    </details>
+  </section>
 
   <div class="card" id="memoriaDecisionesCard" style="border:1px solid #587b9d;">
     <h2>🧠 Memoria y evaluación de decisiones · Fase 18</h2>
@@ -6341,6 +6351,40 @@ window.addEventListener("DOMContentLoaded", ()=>{
     }
   });
 });
+
+// Fase 109: auditoría de la interfaz, no motor de alertas ni notificaciones.
+function iniciarControlF109(){
+  const boton=document.getElementById('f109Revisar');
+  const estado=document.getElementById('f109Estado');
+  if(!boton||!estado)return;
+  const seguro=(texto)=>{const d=document.createElement('span');d.textContent=String(texto);return d.innerHTML;};
+  boton.addEventListener('click',()=>{
+    const alertas=document.getElementById('alertasDinamicas');
+    const noticias=document.getElementById('noticiasDinamicas');
+    const radar=document.getElementById('f103Resultados');
+    const contenidoAlertas=alertas?.textContent?.trim()||'';
+    const contenidoNoticias=noticias?.textContent?.trim()||'';
+    const contenidoRadar=radar?.textContent?.trim()||'';
+    const alertaPendiente=!contenidoAlertas||/Cargando alertas/i.test(contenidoAlertas);
+    const noticiaPendiente=!contenidoNoticias||/Cargando noticias/i.test(contenidoNoticias);
+    const radarEjecutado=!!radar&&!radar.hidden&&/símbolos examinados|examinados|en observación/i.test(contenidoRadar);
+    const tipos=[
+      ['Compra',/Oportunidades de compra/i],
+      ['Riesgo',/Riesgo \/ revisar/i],
+      ['Objetivos',/Beneficios \/ objetivos/i],
+      ['Vigilancia',/Mantener \/ vigilar/i]
+    ];
+    const grupos=tipos.filter(([_,patron])=>patron.test(contenidoAlertas)).map(([nombre])=>nombre);
+    const linea=(titulo,detalle)=>'<p style="margin:7px 0"><strong>'+seguro(titulo)+'</strong> '+seguro(detalle)+'</p>';
+    estado.innerHTML=
+      linea('Alertas en pantalla:',alertaPendiente?'Pendientes de carga o no verificables.':
+        (grupos.length?'Se muestran grupos: '+grupos.join(', ')+'.':'No aparecen grupos de alertas; puede no haber señales.'))+
+      linea('Noticias:',noticiaPendiente?'Pendientes de carga o no verificables.':'Hay contenido cargado; actualidad y fuentes no verificadas en esta prueba.')+
+      linea('Radar automático:',radarEjecutado?'Hay resultados visibles de una ejecución en esta sesión. Revisar selección y descartes.':'Sin ejecución automática verificable en esta sesión. Ejecútala desde Radar y repite la prueba.')+
+      '<p style="font-size:.84rem;color:#c7dce8">Resultado: inspección visual de los elementos cargados, NO certificación de precios, reglas de disparo, notificaciones ni ejecución en segundo plano. Las alertas deben probarse antes de dar por cerrada la beta.</p>';
+  });
+}
+window.addEventListener('DOMContentLoaded',iniciarControlF109);
 </script>
 
 <div class="wrap">
