@@ -330,6 +330,17 @@
 .f106-tabla td:first-child{font-weight:bold;white-space:nowrap}
 .f106-tabla small{display:block;color:#a8c9da;font-size:.73rem}
 .f106-resumen summary{cursor:pointer;color:#abdbf0;font-weight:650;font-size:.85rem}
+
+/* Fase 108: trazabilidad de cotizaciones y velas, sin alterar precio, alertas ni reglas. */
+.f108-audit{margin:14px 0;padding:15px;background:#102b42;border:1px solid #6089a1;border-radius:12px;line-height:1.55;color:#e3edf6}
+.f108-audit h3{margin:0 0 8px;color:#c6ebff}
+.f108-audit p{margin:6px 0}
+.f108-audit .f108-count{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
+.f108-audit .f108-count span{padding:9px;border-radius:8px;background:#193b55;font-size:.86rem}
+.f108-audit details{border-top:1px solid #44637d;padding-top:8px;margin-top:8px}
+.f108-audit summary{cursor:pointer;color:#a6e3d3;font-weight:700}
+.f108-audit ul{padding-left:22px;margin:7px 0;max-height:300px;overflow:auto}
+.f108-estado{font-size:.82rem;padding:9px;border:1px solid #4b7088;background:#102f45;border-radius:8px;margin:9px 0;line-height:1.5;color:#d9e8f0}
 </style>
 </head>
 
@@ -340,7 +351,7 @@
 <!-- Fase 65: las secciones originales permanecen completas bajo esta navegación. -->
 <div class="f39-shell" id="navegacionF39">
   <div class="f39-inner">
-    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 107</span></div>
+    <div class="f39-top"><strong>📊 InversiónIA 2026</strong><span class="f39-small">Vista sencilla · Fase 108</span></div>
     <div class="f39-search">
       <input type="search" id="buscarAccionF39" placeholder="Buscar IREN, OHL, NVDA…" autocomplete="off" aria-label="Buscar una acción o ticker" />
       <button type="button" id="buscarAccionBotonF39">Buscar</button>
@@ -2577,6 +2588,48 @@ function iniciarControlesMemoriaF16(){
   pintarMemoriaF16(leerMemoriaF16());
 }
 
+// Fase 108: auditoría descriptiva. No sustituye una fuente con sello horario de negociación.
+function auditoriaVelaF108(analisis,ticker) {
+  const r=estadoFechaRecuperacion(analisis,ticker);
+  const indicadores=['rsi14','macd','macdSignal','sma20','sma50'];
+  const disponibles=indicadores.filter(k=>analisis?.[k]!=null && Number.isFinite(Number(analisis[k]))).length;
+  const completo=disponibles===indicadores.length;
+  const estado=analisis?.ultimaVelaCerrada===true ?
+    (r.util?'Vela cerrada según proveedor; fecha dentro del margen':'Vela marcada cerrada; verificar antigüedad') :
+    'Vela sin cierre confirmado';
+  return {r,estado,completo,disponibles};
+}
+function pintarAuditoriaF108(datos, eurUsd, inicio, cierre) {
+  const panel=document.getElementById('panelPrincipal');
+  if(!panel)return;
+  let caja=document.getElementById('controlCotizacionesF108');
+  if(!caja){caja=document.createElement('section');caja.id='controlCotizacionesF108';caja.className='f108-audit';
+    panel.insertAdjacentElement('afterend',caja);}
+  caja.replaceChildren();
+  const el=(tag,txt,padre,cl)=>{const a=document.createElement(tag);if(txt!=null)a.textContent=txt;if(cl)a.className=cl;padre.appendChild(a);return a;};
+  el('h3','🧪 Control de cotizaciones e indicadores · Fase 108',caja);
+  el('p','Hora de consulta: '+cierre.toLocaleString('es-ES')+'. Es la hora de recepción de datos, NO la de negociación ni una garantía de tiempo real.',caja);
+  const eurValido=Number.isFinite(eurUsd)&&eurUsd>0;
+  el('p',eurValido?'EUR/USD utilizado para valorar posiciones USD: '+eurUsd.toLocaleString('es-ES',{maximumFractionDigits:6})+' USD por EUR. Tipo consultado, no histórico de compra.':'EUR/USD sin dato válido. Las posiciones que requieren conversión no deben valorarse como euros.',caja);
+  const total=datos.length,fallos=datos.filter(x=>x.error).length;
+  const velaPendiente=datos.filter(x=>!x.error && !x.vel?.r.util).length;
+  const indicadoresPendientes=datos.filter(x=>!x.error && !x.vel?.completo).length;
+  const resumen=el('div',null,caja,'f108-count');
+  ['Posiciones consultadas: '+total,'Sin cotización válida: '+fallos,'Velas sin confirmación/vigencia: '+velaPendiente,'Indicadores parcialmente disponibles: '+indicadoresPendientes].forEach(t=>el('span',t,resumen));
+  el('p','La consulta puede combinar una cotización de la API con indicadores calculados a partir de velas diarias. No se presupone que tengan la misma hora ni que los precios sean cierres definitivos.',caja);
+  const det=el('details',null,caja);el('summary','Ver estado por activo y divisa',det);
+  const ul=el('ul',null,det);
+  for(const x of datos){
+    const texto=x.error ? x.ticker+': cotización no disponible; no usar para decisiones.' :
+      x.ticker+' · Precio API: '+x.precio.toLocaleString('es-ES',{maximumFractionDigits:8})+' '+x.monedaPrecio+
+      ' · vela '+x.vel.r.fechaTexto+' · '+x.vel.estado+
+      ' · indicadores '+x.vel.disponibles+'/5'+
+      (x.necesitaCambio?' · valoración convertida mediante EUR/USD consultado':' · precio ya en EUR');
+    el('li',texto,ul);
+  }
+  el('p','Pendiente de validación externa: sellos horarios exactos del precio, procedencia de cada campo, calendario bursátil del activo y concordancia precio/vela. Este control no recalcula indicadores ni modifica órdenes, alertas o el coste de la cartera.',caja);
+}
+
 // Fase 65: vista de precio medio calculado, solo en memoria (sin nueva persistencia).
 const resumenCostesF40 = new Map();
 async function cargarDatos() {
@@ -2603,6 +2656,7 @@ async function cargarDatos() {
   let eurUsd = NaN;
   const costesGuardados = leerCostesGuardados();
   let costesProvisionales = 0;
+  const auditoria108=[];
 
   try {
     eurUsd = await obtenerPrecio("EURUSD");
@@ -2643,6 +2697,10 @@ try {
 } catch (error) {
   console.warn("Análisis no disponible", activo.ticker);
 }
+const estado108=auditoriaVelaF108(analisis,activo.ticker);
+auditoria108.push({ticker:activo.ticker,precio:precioNumero,
+  monedaPrecio:(activo.cotizaUSD||activo.moneda==='$')?'USD':'EUR',
+  necesitaCambio:!!(activo.cotizaUSD||activo.moneda==='$'),vel:estado108,error:false});
 const estadoRecuperacion = clasificarRecuperacion(analisis, activo.ticker);
 const provisional = lecturaProvisional(analisis, activo.ticker);
 const radar = radarTemprano(analisis, activo.ticker);
@@ -2974,6 +3032,7 @@ const actualEUR = valorActual;
        <div style="margin-top:12px; padding:10px; background:#172b4d; border-radius:8px;">
   <strong>📊 Análisis técnico</strong>
   <div class="muted" style="font-size:12px;margin:6px 0 9px;">${textoFechaVela(analisis)}. Los indicadores se calculan con velas diarias; no indican la hora exacta de la última negociación.</div>
+  <div class="f108-estado">🔎 Control de vigencia: ${estado108.estado}. Fecha: ${estado108.r.fechaTexto}. Indicadores disponibles: ${estado108.disponibles}/5. El precio API puede corresponder a otro momento y no acredita el último cierre.</div>
   <div style="margin:10px 0;padding:12px;border:1px solid #54729a;border-radius:10px;background:#102a43;line-height:1.6;">
     ${(() => {
       const t = evaluarSemaforoTecnico(analisis, precioNumero, eurUsd, necesitaCambio);
@@ -3269,6 +3328,7 @@ if (!yaTieneAlerta) {
 }
 
     } catch (error) {
+      if(!auditoria108.some(x=>x.ticker===activo.ticker)) auditoria108.push({ticker:activo.ticker,error:true});
       console.error("Error en " + activo.ticker, error);
 
       div.innerHTML = `
@@ -3284,6 +3344,8 @@ if (!yaTieneAlerta) {
     if (botonCoste) botonCoste.addEventListener("click", () => cambiarCosteReal(activo.ticker));
     lista.appendChild(div);
   }
+
+  pintarAuditoriaF108(auditoria108,eurUsd,inicioConsulta,new Date());
 
   const totalPyGEUR =
     totalActualEUR - totalInvertidoEUR;
